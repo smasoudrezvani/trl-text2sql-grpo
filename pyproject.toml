@@ -1,0 +1,58 @@
+[project]
+name = "text2sql-grpo"
+version = "0.1.0"
+description = "SFT + GRPO for text-to-SQL with an execution-match reward on BIRD, using Ministral 3 and TRL"
+readme = "README.md"
+authors = [
+    { name = "Masoud Rezvaninejad" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "accelerate>=1.12.0",
+    "datasets>=4.7.0",
+    "huggingface-hub>=1.0",
+    "peft==0.22.0",
+    "python-dotenv>=1.0",
+    "sqlglot>=30.30.0",
+    "torch==2.14.0",  # same version as vllm 0.34.0 uses on the GPU machine
+    "transformers==5.22.2",  # vllm 0.34.0 needs >=5.16.1,<5.23
+    "trl==1.19.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.26,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Only the two machines we use: this Windows laptop and the Linux GPU machine.
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.4",
+]
+# GPU machine only (vLLM does not run on Windows): `uv sync --group gpu`
+gpu = [
+    "vllm==0.34.0; sys_platform == 'linux'",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D", "ANN"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

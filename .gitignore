@@ -1,0 +1,47 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data, databases, checkpoints, model weights, raw outputs (never commit)
+data/
+results/raw/
+checkpoints/
+outputs/
+wandb/
+*.sqlite
+*.zip
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+experiments/**/rollouts.jsonl
+experiments/**/checkpoint-*/
+
+# Private notes (personal, not for the public repo)
+CLAUDE.md
+PROGRESS.md
+ROADMAP.md
+REUSE.md
+LEARNING_LOG.md
+FIRST_PROMPT.md
+NEXT_PROMPT.md
+ISSUE_DRAFT.md
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Notebooks / editors
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Local reference copies (papers, upstream repos), not for the repo
+refs/
