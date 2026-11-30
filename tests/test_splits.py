@@ -118,3 +118,45 @@ def test_check_splits_catches_unknown_id(kept):
     bad = Splits(s.seed, s.val_dbs, s.val, s.sft + [99999], s.grpo)
     with pytest.raises(ValueError, match="unknown question id"):
         check_splits(bad, kept, [])
+
+
+# ---------- trivial single values ----------
+
+
+@pytest.mark.parametrize(
+    ("rows", "kind"),
+    [
+        ([(None,)], "null"),
+        ([(None, None)], "null"),
+        ([(0,)], "zero"),
+        ([(0.0,)], "zero"),
+        ([(1,)], "one"),
+        ([(1.0,)], "one"),
+        ([("",)], "empty_string"),
+        ([("  ",)], "empty_string"),
+        ([(2,)], None),
+        ([("Paris",)], None),
+        ([(0, 5)], None),  # two columns, not all NULL
+        ([(None, 3)], None),
+        ([(0,), (0,)], None),  # more than one row
+        ([], None),
+        (None, None),
+    ],
+)
+def test_trivial_kind(rows, kind):
+    from text2sql_grpo.splits import trivial_kind
+
+    assert trivial_kind(rows) == kind
+
+
+def test_drop_trivial_only_touches_grpo_and_val(kept):
+    from text2sql_grpo.splits import drop_trivial
+
+    s = make_splits(kept, 3, seed=0)
+    trivial = [s.val[0], s.sft[0], s.grpo[0], s.grpo[1]]
+    d = drop_trivial(s, trivial)
+    assert d.sft == s.sft  # SFT keeps them
+    assert d.val == s.val[1:]
+    assert d.grpo == s.grpo[2:]
+    assert d.val_dbs == s.val_dbs and d.seed == s.seed
+    check_splits(d, kept, [])

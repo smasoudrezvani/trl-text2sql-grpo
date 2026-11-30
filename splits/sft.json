@@ -11,7 +11,17 @@
    "world_development_indicators"
   ],
   "max_gold_seconds": 5.0,
-  "gold_must_run_and_be_non_empty": true
+  "gold_must_run_and_be_non_empty": true,
+  "trivial_gold_dropped_from": [
+   "grpo",
+   "val"
+  ],
+  "trivial_kinds": [
+   "zero",
+   "one",
+   "null",
+   "empty_string"
+  ]
  },
  "n_val_dbs": 7,
  "val_dbs": [

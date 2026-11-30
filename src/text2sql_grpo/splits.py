@@ -81,6 +81,39 @@ def filter_questions(
     return out
 
 
+def trivial_kind(rows: Sequence[Sequence[object]] | None) -> str | None:
+    """Classify a gold result that a wrong query could match by accident.
+
+    An aggregate over an empty selection returns 0 (COUNT) or NULL (SUM, AVG, MIN, MAX), so
+    a query whose filter matches nothing still returns ``(0,)`` or ``(NULL,)``. A lazy
+    ``SELECT 1`` returns ``(1,)``.
+
+    Args:
+        rows: Result rows of the gold query.
+
+    Returns:
+        "null" (one row, all NULL), "zero", "one" or "empty_string" (one row, one value), or
+        None if the result is not trivial.
+    """
+    if rows is None or len(rows) != 1:
+        return None
+    (row,) = rows
+    if len(row) >= 1 and all(v is None for v in row):
+        return "null"
+    if len(row) != 1:
+        return None
+    (v,) = row
+    if isinstance(v, bool):
+        v = int(v)
+    if isinstance(v, int | float) and v == 0:
+        return "zero"
+    if isinstance(v, int | float) and v == 1:
+        return "one"
+    if isinstance(v, str) and v.strip() == "":
+        return "empty_string"
+    return None
+
+
 def choose_val_dbs(db_ids: Iterable[str], n: int = N_VAL_DBS, seed: int = SEED) -> list[str]:
     """Pick ``n`` validation databases at random (same seed -> same choice).
 
@@ -152,6 +185,30 @@ def make_splits(kept: Mapping[int, str], n_val_dbs: int = N_VAL_DBS, seed: int =
     val = sorted(q for q, db in kept.items() if db in val_set)
     sft, grpo = split_half((q for q, db in kept.items() if db not in val_set), seed)
     return Splits(seed=seed, val_dbs=val_dbs, val=val, sft=sft, grpo=grpo)
+
+
+def drop_trivial(splits: Splits, trivial_qids: Iterable[int]) -> Splits:
+    """Remove questions with a trivial gold answer from GRPO and validation (not SFT).
+
+    Decided 2026-11-30 (option A): in GRPO and validation a wrong query could earn "correct"
+    by accident (a filter matching nothing returns 0; a lazy ``SELECT 1`` returns 1). SFT only
+    imitates the gold SQL, so those questions stay there.
+
+    Args:
+        splits: Splits from :func:`make_splits`.
+        trivial_qids: Question ids whose gold result is trivial (see :func:`trivial_kind`).
+
+    Returns:
+        New splits with those ids removed from ``val`` and ``grpo``.
+    """
+    drop = set(trivial_qids)
+    return Splits(
+        seed=splits.seed,
+        val_dbs=splits.val_dbs,
+        val=[q for q in splits.val if q not in drop],
+        sft=splits.sft,
+        grpo=[q for q in splits.grpo if q not in drop],
+    )
 
 
 def check_splits(splits: Splits, qid_to_db: Mapping[int, str], test_dbs: Sequence[str]) -> None:
