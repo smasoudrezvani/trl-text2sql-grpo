@@ -13,7 +13,12 @@ from pathlib import Path
 from text2sql_grpo.bird import BirdTrainZip, Question, load_questions
 from text2sql_grpo.records import ROOT
 from text2sql_grpo.scorer import ExecResult
-from text2sql_grpo.stats import mcnemar_exact, paired_counts
+from text2sql_grpo.stats import (
+    bootstrap_accuracy_ci,
+    mcnemar_exact,
+    paired_bootstrap_diff_ci,
+    paired_counts,
+)
 
 TRAIN_QUESTIONS = ROOT / "data/raw/bird23_train_filtered/train.jsonl"
 TEST_QUESTIONS = ROOT / "data/raw/minidev/mini_dev_sqlite.jsonl"
@@ -171,6 +176,14 @@ def flip_report(
         f"right->wrong (B broke) {c.only_a} | both wrong {c.neither}",
         f"McNemar exact p = {p:.4g}",
     ]
+    if keys:
+        a_lo, a_hi = bootstrap_accuracy_ci([a[k] for k in keys])
+        b_lo, b_hi = bootstrap_accuracy_ci([b[k] for k in keys])
+        diff, d_lo, d_hi = paired_bootstrap_diff_ci(a, b)
+        out += [
+            f"95% bootstrap CI: A {a_lo:.1%}-{a_hi:.1%} | B {b_lo:.1%}-{b_hi:.1%}",
+            f"B - A = {diff:+.1%} (paired 95% CI {d_lo:+.1%} to {d_hi:+.1%})",
+        ]
     directions = (
         ("WRONG -> RIGHT (B fixed)", [k for k in keys if not a[k] and b[k]]),
         ("RIGHT -> WRONG (B broke)", [k for k in keys if a[k] and not b[k]]),
