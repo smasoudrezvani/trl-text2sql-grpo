@@ -1,0 +1,44 @@
+# GRPO on the GRPO half, continuing the SFT adapter (GPU machine).
+# Starting values: revisit after GPU step 1 (smoke test) and step 2 (temperature measurement).
+# Before the real run, set output_dir to a dated folder: experiments/YYYY-MM-DD-grpo
+run:
+  name: grpo
+  output_dir: experiments/grpo
+model:
+  id: mistralai/Ministral-3-3B-Instruct-2512-BF16
+  dtype: bfloat16
+  sft_adapter: experiments/sft/final   # decision 9-1 (A): keep training the SFT adapter
+data:
+  train: data/datasets/grpo.jsonl
+lora:            # only used if sft_adapter is empty
+  r: 16
+  alpha: 32
+  dropout: 0.05
+reward:          # decision 3
+  timeout_s: 5.0
+  workers: 8
+rollout_log:     # experiments/<run>/rollouts.jsonl for show_rollouts.py
+  first_steps: 20
+  every: 10
+training:        # passed to trl.GRPOConfig
+  num_generations: 8                 # G
+  per_device_train_batch_size: 8     # completions per micro-batch (1 prompt x 8)
+  gradient_accumulation_steps: 4     # -> 4 prompts per optimizer step
+  max_completion_length: 512
+  temperature: 1.0                   # decision 9-3 (A): replaced by the measured best (0.8 or 1.0)
+  beta: 0.0                          # no KL term (TRL default)
+  learning_rate: 1.0e-5
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 10
+  max_steps: 300                     # placeholder until the smoke test measures seconds per step
+  use_vllm: true
+  vllm_mode: colocate
+  vllm_gpu_memory_utilization: 0.35
+  vllm_max_model_length: 10800       # 10,000-token prompt cap + 512 answer + margin
+  bf16: true
+  gradient_checkpointing: true
+  logging_steps: 1
+  save_steps: 25
+  save_total_limit: 6
+  seed: 0
+  report_to: none

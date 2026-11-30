@@ -1,0 +1,25 @@
+# CPU dry run (laptop): tiny 4M-parameter Ministral 3 test model, a few rows, 2 steps.
+run:
+  name: dryrun-sft
+  output_dir: experiments/dryrun-sft
+model:
+  id: trl-internal-testing/tiny-Mistral3ForConditionalGeneration
+  dtype: bfloat16   # tiny test model is FP8; on CPU it becomes bf16, so match it (real model is BF16)
+data:
+  train: data/datasets/dryrun_sft.jsonl
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.0
+training:
+  max_steps: 2
+  learning_rate: 1.0e-4
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 1
+  max_length: 10800
+  completion_only_loss: true
+  use_cpu: true
+  logging_steps: 1
+  save_steps: 1
+  seed: 0
+  report_to: none

@@ -45,3 +45,7 @@ dist/
 
 # Local reference copies (papers, upstream repos), not for the repo
 refs/
+
+# Dry-run outputs (tiny test model)
+experiments/dryrun-*/
+results/summary/dryrun_*

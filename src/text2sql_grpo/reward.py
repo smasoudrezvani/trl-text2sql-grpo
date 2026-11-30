@@ -26,6 +26,7 @@ from pathlib import Path
 import sqlglot
 from sqlglot import exp
 
+from text2sql_grpo.rollout_log import RolloutLogger
 from text2sql_grpo.scorer import ExecResult, execute_sql, results_match
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,7 @@ class ExecutionReward:
         timeout_s: float = TRAIN_TIMEOUT_S,
         workers: int = 8,
         gold_cache: GoldCache | None = None,
+        rollout_logger: RolloutLogger | None = None,
     ) -> None:
         """Set up the reward.
 
@@ -219,10 +221,12 @@ class ExecutionReward:
             timeout_s: Time limit for each predicted SQL.
             workers: Threads running SQL in parallel (sqlite3 releases the GIL while a query runs).
             gold_cache: Shared gold cache (a new one is made if None).
+            rollout_logger: Optional logger writing groups for show_rollouts.py.
         """
         self.db_paths = {k: Path(v) for k, v in db_paths.items()}
         self.timeout_s = timeout_s
         self.workers = workers
+        self.rollout_logger = rollout_logger
         # "is not None", not "or": an empty GoldCache has len 0 and would count as False.
         self.gold_cache = gold_cache if gold_cache is not None else GoldCache()
 
@@ -288,4 +292,16 @@ class ExecutionReward:
             counts = Counter(d.status for d in details)
             for status in STATUSES:
                 log_metric(f"reward/share_{status}", counts[status] / len(details))
+        if self.rollout_logger is not None:
+            state = kwargs.get("trainer_state")
+            step = int(getattr(state, "global_step", 0) or 0)
+            n = len(details)
+            self.rollout_logger.log(
+                step,
+                [completion_text(c) for c in completions],
+                details,
+                list(kwargs.get("qid") or [-1] * n),
+                list(db_id),
+                list(kwargs.get("split") or ["?"] * n),
+            )
         return [d.reward for d in details]
