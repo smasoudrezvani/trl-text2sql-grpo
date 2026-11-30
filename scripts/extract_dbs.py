@@ -14,10 +14,11 @@ import logging
 import shutil
 from pathlib import Path
 
-from text2sql_grpo.bird import BirdTrainZip
+from text2sql_grpo.bird import BirdTrainZip, extract_inner_zip
 from text2sql_grpo.datasets import TRAIN_DBS
 
 ROOT = Path(__file__).resolve().parents[1]
+TRAIN_ZIP = ROOT / "data/raw/train.zip"
 INNER_ZIP = ROOT / "data/raw/train_databases.zip"
 SPLITS = ROOT / "splits"
 
@@ -37,6 +38,9 @@ def main() -> None:
         doc = json.loads((SPLITS / f"{name}.json").read_text(encoding="utf-8"))
         wanted |= set(doc["questions_per_db"])
     TRAIN_DBS.mkdir(parents=True, exist_ok=True)
+    if not INNER_ZIP.exists():
+        logger.info("copying the inner databases zip out of train.zip (once)")
+        extract_inner_zip(TRAIN_ZIP, INNER_ZIP)
     with BirdTrainZip(INNER_ZIP) as z:
         for db_id in sorted(wanted):
             info = z.sqlite_member(db_id)

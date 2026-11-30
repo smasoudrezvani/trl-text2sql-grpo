@@ -42,3 +42,7 @@ training:        # passed to trl.GRPOConfig
   save_total_limit: 6
   seed: 0
   report_to: none
+  push_to_hub: true                  # private run repo; every save uploads the run folder
+  hub_model_id: text2sql-grpo-grpo       # set a dated name before the run, e.g. text2sql-grpo-grpo-2026-12-03
+  hub_private_repo: true
+  hub_strategy: checkpoint           # keeps 'last-checkpoint' on the Hub -> resume on a new machine

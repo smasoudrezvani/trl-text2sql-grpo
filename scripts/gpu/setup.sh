@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Prepare a fresh vast.ai GPU machine (Linux, NVIDIA, CUDA driver >= 13.0) in ~15 minutes.
+# Run from the repo root on the machine:   bash scripts/gpu/setup.sh
+# Needs: the repo (from the git bundle) and .env.gpu (HF_TOKEN only) in the repo root.
+# See docs/gpu_runbook.md. Nothing here prints the token.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+T0=$(date +%s)
+log() { echo "[setup $(( $(date +%s) - T0 ))s] $*"; }
+
+log "1/8 GPU and driver"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+CUDA_VER=$(nvidia-smi | grep -o 'CUDA Version: [0-9.]*' | awk '{print $3}')
+log "driver supports CUDA ${CUDA_VER}"
+python3 - "$CUDA_VER" <<'EOF'
+import sys
+major, minor = (int(x) for x in sys.argv[1].split(".")[:2])
+if (major, minor) < (13, 0):
+    sys.exit(f"driver CUDA {major}.{minor} < 13.0: torch 2.14 wheels need CUDA 13. Pick another host.")
+EOF
+df -h . | tail -1
+
+log "2/8 uv + locked packages (incl. vLLM)"
+if ! command -v uv >/dev/null 2>&1; then
+  curl -LsSf https://astral.sh/uv/0.11.26/install.sh | sh
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+uv sync --locked --group gpu
+
+log "3/8 Hugging Face token (from .env.gpu)"
+[ -f .env.gpu ] || { echo "missing .env.gpu (make it on the laptop: scripts/make_gpu_env.py)"; exit 1; }
+set -a; . ./.env.gpu; set +a
+uv run python -c "from huggingface_hub import whoami; import os; print('HF user:', whoami(token=os.environ['HF_TOKEN'])['name'])"
+
+log "4/8 our private data (datasets, schema cache, mini-dev questions, checksums)"
+uv run python scripts/hf_sync.py pull-data
+
+log "5/8 mini-dev databases (official zip, verified against laptop checksums)"
+uv run python scripts/download_minidev.py
+
+log "6/8 BIRD train.zip (8.9 GB, official link) + the 61 databases we use"
+mkdir -p data/raw
+curl -L -C - --retry 10 --retry-delay 5 -s -o data/raw/train.zip \
+  https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip
+EXPECTED=$(uv run python -c "import json; print(json.load(open('data/checksums.json'))['train_zip_bytes'])")
+ACTUAL=$(stat -c %s data/raw/train.zip)
+[ "$EXPECTED" = "$ACTUAL" ] || { echo "train.zip size $ACTUAL != $EXPECTED"; exit 1; }
+uv run python scripts/extract_dbs.py --splits grpo val
+
+log "7/8 model weights (7.7 GB)"
+uv run python -c "from huggingface_hub import snapshot_download; print(snapshot_download('mistralai/Ministral-3-3B-Instruct-2512-BF16'))"
+
+log "8/8 checks"
+uv run pytest -q
+uv run python -c "import torch, vllm; assert torch.cuda.is_available(); print('torch', torch.__version__, 'cuda', torch.version.cuda, '| vllm', vllm.__version__, '|', torch.cuda.get_device_name(0))"
+df -h . | tail -1
+log "READY"
