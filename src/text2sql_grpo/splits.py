@@ -211,6 +211,36 @@ def drop_trivial(splits: Splits, trivial_qids: Iterable[int]) -> Splits:
     )
 
 
+MAX_TRAIN_PROMPT_TOKENS = 10_000
+
+
+def drop_long_prompts(
+    splits: Splits, prompt_tokens: Mapping[int, int], max_tokens: int = MAX_TRAIN_PROMPT_TOKENS
+) -> Splits:
+    """Remove SFT and GRPO questions whose prompt is longer than ``max_tokens``.
+
+    Decided 2026-11-30 (option A): the cap sits just above the longest test prompt (9,687
+    tokens with notes), so no training prompt is longer than what the model sees at test time.
+    It removes the two very wide schemas (works_cycles, hockey). Validation is not touched.
+
+    Args:
+        splits: Splits to filter.
+        prompt_tokens: Question id -> prompt length in tokens (with column notes).
+        max_tokens: Longest allowed training prompt.
+
+    Returns:
+        New splits with long SFT/GRPO questions removed.
+
+    Raises:
+        KeyError: If a SFT/GRPO question has no token count.
+    """
+
+    def keep(ids: list[int]) -> list[int]:
+        return [q for q in ids if prompt_tokens[q] <= max_tokens]
+
+    return Splits(splits.seed, splits.val_dbs, splits.val, keep(splits.sft), keep(splits.grpo))
+
+
 def check_splits(splits: Splits, qid_to_db: Mapping[int, str], test_dbs: Sequence[str]) -> None:
     """Raise if the splits break any rule.
 

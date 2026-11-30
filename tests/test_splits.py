@@ -160,3 +160,26 @@ def test_drop_trivial_only_touches_grpo_and_val(kept):
     assert d.grpo == s.grpo[2:]
     assert d.val_dbs == s.val_dbs and d.seed == s.seed
     check_splits(d, kept, [])
+
+
+def test_drop_long_prompts_only_touches_sft_and_grpo(kept):
+    from text2sql_grpo.splits import drop_long_prompts
+
+    s = make_splits(kept, 3, seed=0)
+    tokens = dict.fromkeys(kept, 500)
+    tokens[s.sft[0]] = 10_001
+    tokens[s.grpo[0]] = 20_000
+    tokens[s.grpo[1]] = 10_000  # exactly at the cap is kept
+    tokens[s.val[0]] = 50_000  # validation is never cut
+    d = drop_long_prompts(s, tokens, max_tokens=10_000)
+    assert d.sft == s.sft[1:]
+    assert d.grpo == s.grpo[1:]
+    assert d.val == s.val
+
+
+def test_drop_long_prompts_needs_every_count(kept):
+    from text2sql_grpo.splits import drop_long_prompts
+
+    s = make_splits(kept, 3, seed=0)
+    with pytest.raises(KeyError):
+        drop_long_prompts(s, {}, max_tokens=10_000)

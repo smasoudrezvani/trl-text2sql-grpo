@@ -18,9 +18,11 @@ from text2sql_grpo.bird import load_questions
 from text2sql_grpo.splits import (
     DROPPED_DBS,
     MAX_GOLD_SECONDS,
+    MAX_TRAIN_PROMPT_TOKENS,
     N_VAL_DBS,
     SEED,
     check_splits,
+    drop_long_prompts,
     drop_trivial,
     filter_questions,
     make_splits,
@@ -30,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "data/interim/train_gold_profile.jsonl"
 # from scripts/check_single_values.py (trivial one-row golds: 0 or 1)
 SINGLE_VALUES = ROOT / "data/interim/train_single_values.jsonl"
+# from scripts/count_prompt_tokens.py (prompt length with column notes)
+PROMPT_TOKENS = ROOT / "data/interim/prompt_tokens.jsonl"
 TRAIN_QUESTIONS = ROOT / "data/raw/bird23_train_filtered/train.jsonl"
 MINIDEV = ROOT / "data/raw/minidev/mini_dev_sqlite.jsonl"
 OUT = ROOT / "splits"
@@ -64,7 +68,13 @@ def main() -> None:
         for r in map(json.loads, SINGLE_VALUES.read_text(encoding="utf-8").splitlines())
         if r["trivial"]
     }
-    splits = drop_trivial(before, trivial)
+    no_trivial = drop_trivial(before, trivial)
+    tokens = {
+        r["qid"]: r["notes"]
+        for r in map(json.loads, PROMPT_TOKENS.read_text(encoding="utf-8").splitlines())
+        if r["split"] != "test"
+    }
+    splits = drop_long_prompts(no_trivial, tokens)
     check_splits(splits, all_qid_to_db, test_dbs)
 
     header = {
@@ -76,6 +86,8 @@ def main() -> None:
             "gold_must_run_and_be_non_empty": True,
             "trivial_gold_dropped_from": ["grpo", "val"],
             "trivial_kinds": ["zero", "one", "null", "empty_string"],
+            "max_train_prompt_tokens": MAX_TRAIN_PROMPT_TOKENS,
+            "long_prompts_dropped_from": ["sft", "grpo"],
         },
         "n_val_dbs": N_VAL_DBS,
         "val_dbs": splits.val_dbs,
@@ -89,9 +101,13 @@ def main() -> None:
         "n_kept": len(filtered.kept),
         "dropped": dict(filtered.dropped),
         "dropped_trivial": {
-            "val": len(before.val) - len(splits.val),
-            "grpo": len(before.grpo) - len(splits.grpo),
+            "val": len(before.val) - len(no_trivial.val),
+            "grpo": len(before.grpo) - len(no_trivial.grpo),
             "kept_in_sft": len(set(before.sft) & set(trivial)),
+        },
+        "dropped_long_prompts": {
+            "sft": len(no_trivial.sft) - len(splits.sft),
+            "grpo": len(no_trivial.grpo) - len(splits.grpo),
         },
         "sizes": {"val": len(splits.val), "sft": len(splits.sft), "grpo": len(splits.grpo)},
     }

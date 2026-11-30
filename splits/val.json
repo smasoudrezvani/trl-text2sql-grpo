@@ -21,6 +21,11 @@
    "one",
    "null",
    "empty_string"
+  ],
+  "max_train_prompt_tokens": 10000,
+  "long_prompts_dropped_from": [
+   "sft",
+   "grpo"
   ]
  },
  "n_val_dbs": 7,

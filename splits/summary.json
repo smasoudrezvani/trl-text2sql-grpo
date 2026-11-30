@@ -21,6 +21,11 @@
    "one",
    "null",
    "empty_string"
+  ],
+  "max_train_prompt_tokens": 10000,
+  "long_prompts_dropped_from": [
+   "sft",
+   "grpo"
   ]
  },
  "n_val_dbs": 7,
@@ -46,9 +51,13 @@
   "grpo": 102,
   "kept_in_sft": 95
  },
+ "dropped_long_prompts": {
+  "sft": 281,
+  "grpo": 239
+ },
  "sizes": {
   "val": 645,
-  "sft": 2693,
-  "grpo": 2591
+  "sft": 2412,
+  "grpo": 2352
  }
 }
