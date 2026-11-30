@@ -1,0 +1,39 @@
+{
+ "source": "birdsql/bird23-train-filtered (qid = line index of train.jsonl)",
+ "seed": 0,
+ "filters": {
+  "dropped_dbs": [
+   "bike_share_1",
+   "codebase_comments",
+   "donor",
+   "language_corpus",
+   "movie_platform",
+   "world_development_indicators"
+  ],
+  "max_gold_seconds": 5.0,
+  "gold_must_run_and_be_non_empty": true
+ },
+ "n_val_dbs": 7,
+ "val_dbs": [
+  "app_store",
+  "cs_semester",
+  "ice_hockey_draft",
+  "law_episode",
+  "shipping",
+  "student_loan",
+  "synthea"
+ ],
+ "n_profiled": 6601,
+ "n_kept": 6051,
+ "dropped": {
+  "failed": 10,
+  "slow": 22,
+  "dropped_db": 515,
+  "timeout": 3
+ },
+ "sizes": {
+  "val": 665,
+  "sft": 2693,
+  "grpo": 2693
+ }
+}

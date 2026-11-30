@@ -1,0 +1,7 @@
+# Keep LF line endings in the repo and in the working copy (CI runs on Linux).
+* text=auto eol=lf
+
+*.sqlite binary
+*.zip binary
+*.pdf binary
+*.png binary
