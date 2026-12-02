@@ -13,6 +13,7 @@ The token is read from the environment (HF_TOKEN; on the GPU machine from .env.g
 Usage:
     uv run python scripts/hf_sync.py checksums       # laptop: write data/checksums.json
     uv run python scripts/hf_sync.py push-data       # laptop, once
+    uv run python scripts/hf_sync.py push-smoke      # laptop, once (GPU step 1 data)
     uv run python scripts/hf_sync.py pull-data       # GPU machine
     uv run python scripts/hf_sync.py push-results    # GPU machine, after each evaluation
     uv run python scripts/hf_sync.py pull-results    # laptop
@@ -104,6 +105,23 @@ def push_data() -> None:
     logger.info("uploaded schema cache -> %s (private)", rid)
 
 
+def push_smoke() -> None:
+    """Laptop: upload the GPU step-1 smoke data (dataset + 3 small train databases)."""
+    from huggingface_hub import HfApi
+
+    tok = token()
+    api = HfApi(token=tok)
+    rid = repo_id(DATA_REPO, tok)
+    rel = "data/datasets/smoke_grpo.jsonl"
+    api.upload_file(path_or_fileobj=ROOT / rel, path_in_repo=rel, repo_id=rid, repo_type="dataset")
+    for db in ("music_tracker", "mental_health_survey", "restaurant"):
+        rel = f"data/dbs/train/{db}.sqlite"
+        api.upload_file(
+            path_or_fileobj=ROOT / rel, path_in_repo=rel, repo_id=rid, repo_type="dataset"
+        )
+    logger.info("smoke data pushed -> %s (private)", rid)
+
+
 def pull_data() -> None:
     """GPU machine: download everything push_data uploaded into the same paths."""
     from huggingface_hub import snapshot_download
@@ -168,7 +186,15 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument(
         "command",
-        choices=("checksums", "push-data", "pull-data", "push-results", "pull-results", "pull-run"),
+        choices=(
+            "checksums",
+            "push-data",
+            "push-smoke",
+            "pull-data",
+            "push-results",
+            "pull-results",
+            "pull-run",
+        ),
     )
     p.add_argument("--repo", help="pull-run: run repo name")
     p.add_argument("--dir", type=Path, help="pull-run: local run folder")
@@ -181,6 +207,7 @@ def main() -> None:
     {
         "checksums": write_checksums,
         "push-data": push_data,
+        "push-smoke": push_smoke,
         "pull-data": pull_data,
         "push-results": push_results,
         "pull-results": pull_results,

@@ -33,10 +33,22 @@ SUMMARY = ROOT / "results/summary"
 logger = logging.getLogger("evaluate")
 
 
+def prompt_ids(tok: object, messages: list[dict]) -> list[int]:
+    """Token ids of a chat prompt (transformers 5 returns a dict by default, hence return_dict)."""
+    enc = tok.apply_chat_template(
+        messages, tokenize=True, add_generation_prompt=True, return_dict=True
+    )
+    return list(enc["input_ids"])
+
+
 def generate_hf(
     model_id: str, adapter: str | None, rows: list[dict], max_new: int, dtype: str
-) -> list[str]:
-    """Greedy answers with plain transformers (one prompt at a time)."""
+) -> list[tuple[str, bool]]:
+    """Greedy answers with plain transformers (one prompt at a time).
+
+    Returns:
+        (answer text, cut off at max_new) per row.
+    """
     import torch
 
     tok = load_tokenizer(model_id)
@@ -53,7 +65,8 @@ def generate_hf(
         )
         with torch.no_grad():
             ids = model.generate(**enc, max_new_tokens=max_new, do_sample=False)
-        out.append(tok.decode(ids[0, enc["input_ids"].shape[1] :], skip_special_tokens=True))
+        new = ids[0, enc["input_ids"].shape[1] :]
+        out.append((tok.decode(new, skip_special_tokens=True), len(new) >= max_new))
         if i % 10 == 0:
             logger.info("generated %d/%d", i, len(rows))
     return out
@@ -61,10 +74,19 @@ def generate_hf(
 
 def generate_vllm(
     model_id: str, adapter: str | None, rows: list[dict], max_new: int, max_model_len: int
-) -> list[str]:
-    """Greedy answers with vLLM (GPU machine only)."""
-    from vllm import LLM, SamplingParams
+) -> list[tuple[str, bool]]:
+    """Greedy answers with vLLM (GPU machine only).
 
+    Prompts are tokenized by OUR tokenizer (regex fix on) and given to vLLM as token ids,
+    exactly as TRL does during GRPO; vLLM's own tokenizer copy is never used for prompts.
+
+    Returns:
+        (answer text, cut off at max_new) per row.
+    """
+    from vllm import LLM, SamplingParams
+    from vllm.inputs import TokensPrompt
+
+    tok = load_tokenizer(model_id)
     path = model_id
     if adapter:
         from peft import PeftModel
@@ -73,12 +95,19 @@ def generate_vllm(
         if not merged.exists():
             model = PeftModel.from_pretrained(load_model(model_id), adapter).merge_and_unload()
             model.save_pretrained(merged)
-            load_tokenizer(model_id).save_pretrained(merged)
+            tok.save_pretrained(merged)
         path = str(merged)
     llm = LLM(model=path, max_model_len=max_model_len, seed=0)
     params = SamplingParams(temperature=0.0, max_tokens=max_new)
-    outs = llm.chat([r["prompt"] for r in rows], params)
-    return [o.outputs[0].text for o in outs]
+    prompts = [TokensPrompt(prompt_token_ids=prompt_ids(tok, r["prompt"])) for r in rows]
+    outs = llm.generate(prompts, params)
+    return [
+        (
+            tok.decode(o.outputs[0].token_ids, skip_special_tokens=True),
+            o.outputs[0].finish_reason == "length",
+        )
+        for o in outs
+    ]
 
 
 def main() -> None:
@@ -103,11 +132,12 @@ def main() -> None:
     logger.info("%d rows, %d already done, %d to do", len(rows), len(done), len(todo))
 
     t0 = time.monotonic()
+    truncated = None
     if todo:
         if args.backend == "hf":
-            texts = generate_hf(args.model, args.adapter, todo, args.max_new_tokens, args.dtype)
+            answers = generate_hf(args.model, args.adapter, todo, args.max_new_tokens, args.dtype)
         else:
-            texts = generate_vllm(
+            answers = generate_vllm(
                 args.model, args.adapter, todo, args.max_new_tokens, args.max_model_len
             )
         records = [
@@ -120,9 +150,13 @@ def main() -> None:
                 r["gold_sql"],
                 db_path(r["db_id"], r["split"]),
             )
-            for r, text in zip(todo, texts, strict=True)
+            for r, (text, _) in zip(todo, answers, strict=True)
         ]
         write_jsonl(raw_path, records)
+        truncated = sum(cut for _, cut in answers)
+        logger.info(
+            "answers cut off at %d tokens: %d of %d", args.max_new_tokens, truncated, len(answers)
+        )
     all_recs = list(read_eval_run(raw_path).values())
     summary = summarize(
         all_recs,
@@ -133,6 +167,7 @@ def main() -> None:
         backend=args.backend,
         max_new_tokens=args.max_new_tokens,
         generation_seconds_this_call=round(time.monotonic() - t0, 1),
+        truncated_this_call=truncated,
     )
     SUMMARY.mkdir(parents=True, exist_ok=True)
     (SUMMARY / f"{args.run}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")

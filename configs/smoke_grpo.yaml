@@ -1,0 +1,47 @@
+# GPU STEP 1 (smoke test): same settings as grpo.yaml, only a few steps and smoke data.
+# Measures memory and seconds per step; checks checkpoint + Hub upload (+ resume for GRPO).
+run:
+  name: smoke-grpo
+  output_dir: experiments/smoke-grpo
+model:
+  id: mistralai/Ministral-3-3B-Instruct-2512-BF16
+  dtype: bfloat16
+  sft_adapter: experiments/smoke-sft/final   # decision 9-1 (A): keep training the SFT adapter
+data:
+  train: data/datasets/smoke_grpo.jsonl
+lora:            # only used if sft_adapter is empty
+  r: 16
+  alpha: 32
+  dropout: 0.05
+reward:          # decision 3
+  timeout_s: 5.0
+  workers: 8
+rollout_log:     # experiments/<run>/rollouts.jsonl for show_rollouts.py
+  first_steps: 20
+  every: 10
+training:        # passed to trl.GRPOConfig
+  num_generations: 8                 # G
+  per_device_train_batch_size: 8     # completions per micro-batch (1 prompt x 8)
+  gradient_accumulation_steps: 4     # -> 4 prompts per optimizer step
+  max_completion_length: 512
+  temperature: 1.0                   # decision 9-3 (A): replaced by the measured best (0.8 or 1.0)
+  beta: 0.0                          # no KL term (TRL default)
+  learning_rate: 1.0e-5
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 10
+  max_steps: 10
+  use_vllm: true
+  vllm_mode: colocate
+  vllm_gpu_memory_utilization: 0.35
+  vllm_max_model_length: 10800       # 10,000-token prompt cap + 512 answer + margin
+  bf16: true
+  gradient_checkpointing: true
+  logging_steps: 1
+  save_steps: 5
+  save_total_limit: 6
+  seed: 0
+  report_to: none
+  push_to_hub: true                  # private run repo; every save uploads the run folder
+  hub_model_id: text2sql-grpo-smoke-grpo
+  hub_private_repo: true
+  hub_strategy: checkpoint           # keeps 'last-checkpoint' on the Hub -> resume on a new machine

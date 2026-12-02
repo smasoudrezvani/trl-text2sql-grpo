@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Prepare a fresh vast.ai GPU machine (Linux, NVIDIA, CUDA driver >= 13.0) in ~15 minutes.
-# Run from the repo root on the machine:   bash scripts/gpu/setup.sh
+# Run from the repo root on the machine:   bash scripts/gpu/setup.sh          (full)
+#                                          bash scripts/gpu/setup.sh --smoke  (GPU step 1: no
+#   8.9 GB train.zip; the 3 smoke databases come with our private data repo)
 # Needs: the repo (from the git bundle) and .env.gpu (HF_TOKEN only) in the repo root.
 # See docs/gpu_runbook.md. Nothing here prints the token.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+SMOKE=0
+if [ "${1:-}" = "--smoke" ]; then SMOKE=1; fi
 T0=$(date +%s)
 log() { echo "[setup $(( $(date +%s) - T0 ))s] $*"; }
 
@@ -38,14 +42,21 @@ uv run python scripts/hf_sync.py pull-data
 log "5/8 mini-dev databases (official zip, verified against laptop checksums)"
 uv run python scripts/download_minidev.py
 
-log "6/8 BIRD train.zip (8.9 GB, official link) + the 61 databases we use"
-mkdir -p data/raw
-curl -L -C - --retry 10 --retry-delay 5 -s -o data/raw/train.zip \
-  https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip
-EXPECTED=$(uv run python -c "import json; print(json.load(open('data/checksums.json'))['train_zip_bytes'])")
-ACTUAL=$(stat -c %s data/raw/train.zip)
-[ "$EXPECTED" = "$ACTUAL" ] || { echo "train.zip size $ACTUAL != $EXPECTED"; exit 1; }
-uv run python scripts/extract_dbs.py --splits grpo val
+if [ "$SMOKE" = 1 ]; then
+  log "6/8 smoke mode: databases come from the data repo; measuring train.zip speed (60 s)"
+  ls -la data/dbs/train/
+  curl -L -s --max-time 60 -o /dev/null -w 'train.zip download speed: %{speed_download} bytes/s\n' \
+    https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip || true
+else
+  log "6/8 BIRD train.zip (8.9 GB, official link) + the 61 databases we use"
+  mkdir -p data/raw
+  curl -L -C - --retry 10 --retry-delay 5 -s -o data/raw/train.zip \
+    https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip
+  EXPECTED=$(uv run python -c "import json; print(json.load(open('data/checksums.json'))['train_zip_bytes'])")
+  ACTUAL=$(stat -c %s data/raw/train.zip)
+  [ "$EXPECTED" = "$ACTUAL" ] || { echo "train.zip size $ACTUAL != $EXPECTED"; exit 1; }
+  uv run python scripts/extract_dbs.py --splits grpo val
+fi
 
 log "7/8 model weights (7.7 GB)"
 uv run python -c "from huggingface_hub import snapshot_download; print(snapshot_download('mistralai/Ministral-3-3B-Instruct-2512-BF16'))"
