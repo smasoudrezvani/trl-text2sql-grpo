@@ -42,7 +42,7 @@ def prompt_ids(tok: object, messages: list[dict]) -> list[int]:
 
 
 def generate_hf(
-    model_id: str, adapter: str | None, rows: list[dict], max_new: int, dtype: str
+    model_id: str, adapter: str | None, rows: list[dict], max_new: int, dtype: str, tok_id: str
 ) -> list[tuple[str, bool]]:
     """Greedy answers with plain transformers (one prompt at a time).
 
@@ -51,7 +51,7 @@ def generate_hf(
     """
     import torch
 
-    tok = load_tokenizer(model_id)
+    tok = load_tokenizer(tok_id)
     model = load_model(model_id, dtype)
     if adapter:
         from peft import PeftModel
@@ -73,7 +73,12 @@ def generate_hf(
 
 
 def generate_vllm(
-    model_id: str, adapter: str | None, rows: list[dict], max_new: int, max_model_len: int
+    model_id: str,
+    adapter: str | None,
+    rows: list[dict],
+    max_new: int,
+    max_model_len: int,
+    tok_id: str,
 ) -> list[tuple[str, bool]]:
     """Greedy answers with vLLM (GPU machine only).
 
@@ -86,7 +91,7 @@ def generate_vllm(
     from vllm import LLM, SamplingParams
     from vllm.inputs import TokensPrompt
 
-    tok = load_tokenizer(model_id)
+    tok = load_tokenizer(tok_id)
     path = model_id
     if adapter:
         from peft import PeftModel
@@ -116,7 +121,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run", required=True, help="run name -> results/raw/<run>.jsonl")
     p.add_argument("--dataset", required=True, type=Path)
-    p.add_argument("--model", default=MODEL_ID)
+    p.add_argument("--model", default="models/ministral3-3b-text", help="weights (text-only)")
+    p.add_argument("--tokenizer", default=MODEL_ID, help="tokenizer source (regex fix on)")
     p.add_argument("--adapter", help="LoRA adapter folder (SFT or GRPO checkpoint)")
     p.add_argument("--backend", choices=("hf", "vllm"), default="vllm")
     p.add_argument("--max-new-tokens", type=int, default=512)
@@ -135,10 +141,17 @@ def main() -> None:
     truncated = None
     if todo:
         if args.backend == "hf":
-            answers = generate_hf(args.model, args.adapter, todo, args.max_new_tokens, args.dtype)
+            answers = generate_hf(
+                args.model, args.adapter, todo, args.max_new_tokens, args.dtype, args.tokenizer
+            )
         else:
             answers = generate_vllm(
-                args.model, args.adapter, todo, args.max_new_tokens, args.max_model_len
+                args.model,
+                args.adapter,
+                todo,
+                args.max_new_tokens,
+                args.max_model_len,
+                args.tokenizer,
             )
         records = [
             score_answer(

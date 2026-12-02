@@ -37,6 +37,18 @@ if [ "${1:-}" != "--skip-base" ]; then  # --skip-base: re-run B-E only (A alread
   stage A_base_eval uv run python scripts/evaluate.py --run smoke_base_test50 \
     --dataset data/datasets/test.jsonl --limit 50 --backend vllm || true
 fi
+# A2: the same 50 questions with the TEXT-ONLY model (must give the same answers as A)
+stage A2_text_eval uv run python scripts/evaluate.py --run smoke_base_text_test50   --dataset data/datasets/test.jsonl --limit 50 --backend vllm || true
+uv run python - <<'EOF' | tee logs/A2_compare.txt
+from text2sql_grpo.records import RESULTS_RAW, read_eval_run
+a = read_eval_run(RESULTS_RAW / "smoke_base_test50.jsonl")
+b = read_eval_run(RESULTS_RAW / "smoke_base_text_test50.jsonl")
+keys = a.keys() & b.keys()
+same = sum(a[k].raw_output == b[k].raw_output for k in keys)
+same_score = sum(a[k].bird == b[k].bird for k in keys)
+print(f"A vs A2 (full vs text-only model): {len(keys)} questions, identical answers {same}, "
+      f"same verdict {same_score}; accuracy {sum(a[k].bird for k in keys)} vs {sum(b[k].bird for k in keys)}")
+EOF
 stage B_sft uv run python scripts/train_sft.py --config configs/smoke_sft.yaml || true
 stage C_sft_eval uv run python scripts/evaluate.py --run smoke_sft_test20 \
   --dataset data/datasets/test.jsonl --limit 20 --backend vllm \

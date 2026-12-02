@@ -136,6 +136,8 @@ def test_lora_targets_language_model_only():
     import re
 
     pat = re.compile(LM_LORA_TARGETS)
+    assert pat.fullmatch("model.layers.0.self_attn.q_proj")  # text-only model (since GPU step 1)
+    assert pat.fullmatch("model.layers.25.mlp.gate_proj")
     assert pat.fullmatch("model.language_model.layers.0.self_attn.q_proj")
     assert pat.fullmatch("model.language_model.layers.25.mlp.down_proj")
     assert not pat.fullmatch("model.vision_tower.transformer.layers.0.attention.q_proj")

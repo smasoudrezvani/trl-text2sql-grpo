@@ -20,7 +20,7 @@ from datasets import Dataset
 from trl import GRPOConfig, GRPOTrainer
 
 from text2sql_grpo.datasets import db_path, read_rows
-from text2sql_grpo.prompt import load_tokenizer
+from text2sql_grpo.prompt import MODEL_ID, load_tokenizer
 from text2sql_grpo.records import ROOT
 from text2sql_grpo.reward import ExecutionReward
 from text2sql_grpo.rollout_log import RolloutLogger
@@ -83,7 +83,7 @@ def main() -> None:
         rollout_logger=rollout_logger,
     )
 
-    tok = load_tokenizer(cfg["model"]["id"])
+    tok = load_tokenizer(cfg["model"].get("tokenizer", MODEL_ID))
     model = load_model(cfg["model"]["id"], cfg["model"].get("dtype", "bfloat16"))
     sft_adapter = cfg["model"].get("sft_adapter")
     peft_config = None

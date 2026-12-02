@@ -4,7 +4,7 @@ run:
   name: sft
   output_dir: experiments/sft
 model:
-  id: mistralai/Ministral-3-3B-Instruct-2512-BF16
+  id: models/ministral3-3b-text   # text-only extraction (scripts/make_text_model.py); tokenizer from the original repo
   dtype: bfloat16
 data:
   train: data/datasets/sft.jsonl

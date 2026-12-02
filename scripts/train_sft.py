@@ -18,7 +18,7 @@ from datasets import Dataset
 from trl import SFTConfig, SFTTrainer
 
 from text2sql_grpo.datasets import read_rows
-from text2sql_grpo.prompt import load_tokenizer
+from text2sql_grpo.prompt import MODEL_ID, load_tokenizer
 from text2sql_grpo.records import ROOT
 from text2sql_grpo.training import (
     finish_manifest,
@@ -46,7 +46,7 @@ def main() -> None:
     train = Dataset.from_list(
         [{"prompt": r["prompt"], "completion": r["completion"]} for r in rows]
     )
-    tok = load_tokenizer(cfg["model"]["id"])
+    tok = load_tokenizer(cfg["model"].get("tokenizer", MODEL_ID))
     model = load_model(cfg["model"]["id"], cfg["model"].get("dtype", "bfloat16"))
     sft_args = SFTConfig(output_dir=str(out_dir), **cfg["training"])
     trainer = SFTTrainer(

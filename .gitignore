@@ -49,3 +49,6 @@ refs/
 # Dry-run outputs (tiny test model)
 experiments/dryrun-*/
 results/summary/dryrun_*
+
+# Local model copies (text-only Ministral 3 built by scripts/make_text_model.py)
+models/

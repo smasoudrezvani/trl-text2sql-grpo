@@ -19,7 +19,13 @@ import yaml
 
 from text2sql_grpo.records import ROOT
 
-LM_LORA_TARGETS = r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)"
+# Matches text-model names ("model.layers.N.self_attn.q_proj", used since GPU step 1) and the
+# text+vision class ("model.language_model.layers..."); the vision tower and projector are
+# always excluded (they have layers with the same names).
+LM_LORA_TARGETS = (
+    r"^(?!.*(vision_tower|multi_modal_projector))"
+    r".*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$"
+)
 PACKAGES = ("torch", "transformers", "trl", "peft", "accelerate", "datasets", "vllm")
 
 
@@ -56,19 +62,25 @@ def lora_config(cfg: dict[str, Any]) -> Any:  # noqa: ANN401
 
 
 def load_model(model_id: str, dtype: str = "bfloat16") -> Any:  # noqa: ANN401
-    """Load Ministral 3 (text + vision class; only text is used).
+    """Load the model with the class its config asks for.
+
+    The text-only extraction (models/ministral3-3b-text, scripts/make_text_model.py) loads as
+    a causal LM; the original text+vision checkpoint as image-text-to-text.
 
     Args:
         model_id: Hugging Face id or local path.
-        dtype: "bfloat16" on the GPU, "float32" for the CPU dry run.
+        dtype: Torch dtype name, e.g. "bfloat16".
 
     Returns:
         The model.
     """
     import torch
-    from transformers import AutoModelForImageTextToText
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText
 
-    return AutoModelForImageTextToText.from_pretrained(model_id, dtype=getattr(torch, dtype))
+    archs = AutoConfig.from_pretrained(model_id).architectures or []
+    text_only = any(a.endswith("ForCausalLM") for a in archs)
+    cls = AutoModelForCausalLM if text_only else AutoModelForImageTextToText
+    return cls.from_pretrained(model_id, dtype=getattr(torch, dtype))
 
 
 def _git(*args: str) -> str:

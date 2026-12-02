@@ -4,7 +4,7 @@ run:
   name: smoke-grpo
   output_dir: experiments/smoke-grpo
 model:
-  id: mistralai/Ministral-3-3B-Instruct-2512-BF16
+  id: models/ministral3-3b-text   # text-only extraction (scripts/make_text_model.py); tokenizer from the original repo
   dtype: bfloat16
   sft_adapter: experiments/smoke-sft/final   # decision 9-1 (A): keep training the SFT adapter
 data:

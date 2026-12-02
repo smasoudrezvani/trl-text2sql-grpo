@@ -3,7 +3,8 @@ run:
   name: dryrun-grpo
   output_dir: experiments/dryrun-grpo
 model:
-  id: trl-internal-testing/tiny-Mistral3ForConditionalGeneration
+  id: models/tiny-text            # text-only extraction of the tiny test model (dry_run.py makes it)
+  tokenizer: trl-internal-testing/tiny-Mistral3ForConditionalGeneration
   dtype: bfloat16   # tiny test model is FP8; on CPU it becomes bf16, so match it (real model is BF16)
   sft_adapter: experiments/dryrun-sft/final
 data:

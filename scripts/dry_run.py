@@ -60,12 +60,25 @@ def main() -> None:
     check(len(sft) == N_SFT and len(grpo) == N_GRPO, "dry-run datasets written")
 
     run("scripts/extract_dbs.py", "--dbs", *DBS)
+    tiny = "trl-internal-testing/tiny-Mistral3ForConditionalGeneration"
+    run(
+        "scripts/make_text_model.py",
+        "--source",
+        tiny,
+        "--tokenizer",
+        tiny,
+        "--out",
+        "models/tiny-text",
+    )
+    check((ROOT / "models/tiny-text/config.json").exists(), "text-only tiny model extracted")
     run("scripts/train_sft.py", "--config", "configs/dryrun_sft.yaml")
     sft_dir = ROOT / "experiments/dryrun-sft"
     check((sft_dir / "final" / "adapter_config.json").exists(), "SFT adapter saved")
     check((sft_dir / "manifest.json").exists(), "SFT manifest written")
     adapter_cfg = json.loads((sft_dir / "final" / "adapter_config.json").read_text())
-    check("language_model" in str(adapter_cfg["target_modules"]), "LoRA targets the language model")
+    check(
+        "vision_tower" in str(adapter_cfg["target_modules"]), "LoRA rule excludes the vision tower"
+    )
 
     grpo_dir = ROOT / "experiments/dryrun-grpo"
     run("scripts/train_grpo.py", "--config", "configs/dryrun_grpo.yaml")
@@ -108,6 +121,8 @@ def main() -> None:
         "--dataset",
         "data/datasets/dryrun_test.jsonl",
         "--model",
+        "models/tiny-text",
+        "--tokenizer",
         "trl-internal-testing/tiny-Mistral3ForConditionalGeneration",
         "--adapter",
         "experiments/dryrun-grpo/final",

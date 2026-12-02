@@ -58,6 +58,8 @@ fi
 
 log "7/8 model weights (7.7 GB)"
 uv run python -c "from huggingface_hub import snapshot_download; print(snapshot_download('mistralai/Ministral-3-3B-Instruct-2512-BF16'))"
+log "7b/8 text-only model (Ministral3ForCausalLM) -> models/ministral3-3b-text"
+uv run python scripts/make_text_model.py
 
 log "8/8 checks"
 uv run pytest -q
