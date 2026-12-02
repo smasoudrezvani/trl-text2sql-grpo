@@ -33,8 +33,10 @@ stage() {  # stage NAME COMMAND...
   return "$rc"
 }
 
-stage A_base_eval uv run python scripts/evaluate.py --run smoke_base_test50 \
-  --dataset data/datasets/test.jsonl --limit 50 --backend vllm || true
+if [ "${1:-}" != "--skip-base" ]; then  # --skip-base: re-run B-E only (A already done)
+  stage A_base_eval uv run python scripts/evaluate.py --run smoke_base_test50 \
+    --dataset data/datasets/test.jsonl --limit 50 --backend vllm || true
+fi
 stage B_sft uv run python scripts/train_sft.py --config configs/smoke_sft.yaml || true
 stage C_sft_eval uv run python scripts/evaluate.py --run smoke_sft_test20 \
   --dataset data/datasets/test.jsonl --limit 20 --backend vllm \
