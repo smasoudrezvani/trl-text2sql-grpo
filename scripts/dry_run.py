@@ -80,6 +80,39 @@ def main() -> None:
         "vision_tower" in str(adapter_cfg["target_modules"]), "LoRA rule excludes the vision tower"
     )
 
+    run(
+        "scripts/measure_groups.py",
+        "--run",
+        "dryrun",
+        "--dataset",
+        "data/datasets/dryrun_grpo.jsonl",
+        "--model",
+        "models/tiny-text",
+        "--tokenizer",
+        tiny,
+        "--adapter",
+        "experiments/dryrun-sft/final",
+        "--backend",
+        "hf",
+        "--n-questions",
+        "2",
+        "--g",
+        "2",
+        "--temps",
+        "0.8",
+        "1.0",
+        "--max-new-tokens",
+        "16",
+    )
+    groups_summary = json.loads((ROOT / "results/summary/groups_dryrun.json").read_text())
+    check(
+        set(groups_summary["temperatures"]) == {"0.8", "1"},
+        "group measurement at both temperatures",
+    )
+    check(
+        len(list(read_rollouts(ROOT / "experiments/groups_dryrun_T0.8/rollouts.jsonl"))) == 2,
+        "measured groups saved for show_rollouts",
+    )
     grpo_dir = ROOT / "experiments/dryrun-grpo"
     run("scripts/train_grpo.py", "--config", "configs/dryrun_grpo.yaml")
     check((grpo_dir / "checkpoint-2").exists(), "GRPO checkpoint-2 saved")

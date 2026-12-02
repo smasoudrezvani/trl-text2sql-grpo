@@ -38,9 +38,15 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--config", required=True, type=Path)
     p.add_argument("--resume", action="store_true", help="continue from the newest checkpoint")
+    p.add_argument("--output-dir", help="override run.output_dir (dated run folders)")
+    p.add_argument("--hub-model-id", help="override training.hub_model_id (dated Hub repos)")
     args = p.parse_args()
 
     cfg = load_config(args.config)
+    if args.output_dir:
+        cfg["run"]["output_dir"] = args.output_dir
+    if args.hub_model_id:
+        cfg["training"]["hub_model_id"] = args.hub_model_id
     out_dir = ROOT / cfg["run"]["output_dir"]
     rows = list(read_rows(ROOT / cfg["data"]["train"]))[: cfg["data"].get("limit")]
     train = Dataset.from_list(

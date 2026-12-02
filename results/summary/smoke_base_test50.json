@@ -1,0 +1,23 @@
+{
+ "n": 50,
+ "ex_bird": 0.04,
+ "ex_bird_ci95": [
+  0.0,
+  0.1
+ ],
+ "ex_strict": 0.04,
+ "status_counts": {
+  "runs_wrong": 14,
+  "error": 29,
+  "no_sql": 5,
+  "correct": 2
+ },
+ "run": "smoke_base_test50",
+ "model": "mistralai/Ministral-3-3B-Instruct-2512-BF16",
+ "adapter": null,
+ "dataset": "data/datasets/test.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 325.8,
+ "truncated_this_call": 5
+}

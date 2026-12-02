@@ -1,12 +1,8 @@
 """Evaluate a model (base, or base + LoRA adapter) on a dataset: one greedy answer per question.
 
 Writes results/raw/<run>.jsonl (one EvalRecord per question; resumable) and
-results/summary/<run>.json (accuracy with 95% CI, status counts, settings).
-
-Backends:
-* ``hf``   plain transformers generate (CPU dry run; slow but works anywhere)
-* ``vllm`` vLLM on the GPU machine. An adapter is first merged into the weights in a temporary
-           folder. NOT tested on the laptop (vLLM is Linux-only): GPU step 1 checks it.
+results/summary/<run>.json (accuracy with 95% CI, status counts, cut-off answers, settings).
+Generation: src/text2sql_grpo/generation.py (vllm on the GPU machine, hf for the dry run).
 
 Usage:
     uv run python scripts/evaluate.py --run base_test --dataset data/datasets/test.jsonl \
@@ -25,94 +21,12 @@ from pathlib import Path
 
 from text2sql_grpo.datasets import db_path, read_rows
 from text2sql_grpo.evaluation import score_answer, summarize
-from text2sql_grpo.prompt import MODEL_ID, load_tokenizer
+from text2sql_grpo.generation import generate
+from text2sql_grpo.prompt import MODEL_ID
 from text2sql_grpo.records import RESULTS_RAW, ROOT, read_eval_run, write_jsonl
-from text2sql_grpo.training import load_model
 
 SUMMARY = ROOT / "results/summary"
 logger = logging.getLogger("evaluate")
-
-
-def prompt_ids(tok: object, messages: list[dict]) -> list[int]:
-    """Token ids of a chat prompt (transformers 5 returns a dict by default, hence return_dict)."""
-    enc = tok.apply_chat_template(
-        messages, tokenize=True, add_generation_prompt=True, return_dict=True
-    )
-    return list(enc["input_ids"])
-
-
-def generate_hf(
-    model_id: str, adapter: str | None, rows: list[dict], max_new: int, dtype: str, tok_id: str
-) -> list[tuple[str, bool]]:
-    """Greedy answers with plain transformers (one prompt at a time).
-
-    Returns:
-        (answer text, cut off at max_new) per row.
-    """
-    import torch
-
-    tok = load_tokenizer(tok_id)
-    model = load_model(model_id, dtype)
-    if adapter:
-        from peft import PeftModel
-
-        model = PeftModel.from_pretrained(model, adapter).merge_and_unload()
-    model.eval()
-    out = []
-    for i, row in enumerate(rows, 1):
-        enc = tok.apply_chat_template(
-            row["prompt"], add_generation_prompt=True, return_tensors="pt", return_dict=True
-        )
-        with torch.no_grad():
-            ids = model.generate(**enc, max_new_tokens=max_new, do_sample=False)
-        new = ids[0, enc["input_ids"].shape[1] :]
-        out.append((tok.decode(new, skip_special_tokens=True), len(new) >= max_new))
-        if i % 10 == 0:
-            logger.info("generated %d/%d", i, len(rows))
-    return out
-
-
-def generate_vllm(
-    model_id: str,
-    adapter: str | None,
-    rows: list[dict],
-    max_new: int,
-    max_model_len: int,
-    tok_id: str,
-) -> list[tuple[str, bool]]:
-    """Greedy answers with vLLM (GPU machine only).
-
-    Prompts are tokenized by OUR tokenizer (regex fix on) and given to vLLM as token ids,
-    exactly as TRL does during GRPO; vLLM's own tokenizer copy is never used for prompts.
-
-    Returns:
-        (answer text, cut off at max_new) per row.
-    """
-    from vllm import LLM, SamplingParams
-    from vllm.inputs import TokensPrompt
-
-    tok = load_tokenizer(tok_id)
-    path = model_id
-    if adapter:
-        from peft import PeftModel
-
-        merged = Path(adapter).parent / f"{Path(adapter).name}_merged"
-        if not merged.exists():
-            model = PeftModel.from_pretrained(load_model(model_id), adapter).merge_and_unload()
-            model.save_pretrained(merged)
-            tok.save_pretrained(merged)
-        path = str(merged)
-    llm = LLM(model=path, max_model_len=max_model_len, seed=0)
-    params = SamplingParams(temperature=0.0, max_tokens=max_new)
-    prompts = [TokensPrompt(prompt_token_ids=prompt_ids(tok, r["prompt"])) for r in rows]
-    outs = llm.generate(prompts, params)
-    return [
-        (
-            tok.decode(o.outputs[0].token_ids, skip_special_tokens=True),
-            o.outputs[0].finish_reason == "length",
-        )
-        for o in outs
-    ]
 
 
 def main() -> None:
@@ -140,19 +54,19 @@ def main() -> None:
     t0 = time.monotonic()
     truncated = None
     if todo:
-        if args.backend == "hf":
-            answers = generate_hf(
-                args.model, args.adapter, todo, args.max_new_tokens, args.dtype, args.tokenizer
-            )
-        else:
-            answers = generate_vllm(
+        answers = [
+            a[0]
+            for a in generate(
+                args.backend,
                 args.model,
                 args.adapter,
                 todo,
-                args.max_new_tokens,
-                args.max_model_len,
-                args.tokenizer,
+                tok_id=args.tokenizer,
+                max_new=args.max_new_tokens,
+                max_model_len=args.max_model_len,
+                dtype=args.dtype,
             )
+        ]
         records = [
             score_answer(
                 args.run,

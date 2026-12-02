@@ -52,3 +52,9 @@ results/summary/dryrun_*
 
 # Local model copies (text-only Ministral 3 built by scripts/make_text_model.py)
 models/
+
+# Run logs and pulled smoke runs (originals live in the private HF repos)
+logs/
+experiments/smoke-*/
+results/summary/groups_dryrun*
+experiments/groups_dryrun_*/

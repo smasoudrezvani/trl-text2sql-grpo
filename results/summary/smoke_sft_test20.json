@@ -1,0 +1,21 @@
+{
+ "n": 20,
+ "ex_bird": 0.0,
+ "ex_bird_ci95": [
+  0.0,
+  0.0
+ ],
+ "ex_strict": 0.0,
+ "status_counts": {
+  "runs_wrong": 10,
+  "error": 10
+ },
+ "run": "smoke_sft_test20",
+ "model": "models/ministral3-3b-text",
+ "adapter": "experiments/smoke-sft/final",
+ "dataset": "data/datasets/test.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 221.7,
+ "truncated_this_call": 0
+}

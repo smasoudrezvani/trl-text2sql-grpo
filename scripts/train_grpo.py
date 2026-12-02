@@ -43,10 +43,16 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--config", required=True, type=Path)
     p.add_argument("--resume", action="store_true", help="continue from the newest checkpoint")
+    p.add_argument("--output-dir", help="override run.output_dir (dated run folders)")
+    p.add_argument("--hub-model-id", help="override training.hub_model_id (dated Hub repos)")
     p.add_argument("--max-steps", type=int, help="override training.max_steps (resume test)")
     args = p.parse_args()
 
     cfg = load_config(args.config)
+    if args.output_dir:
+        cfg["run"]["output_dir"] = args.output_dir
+    if args.hub_model_id:
+        cfg["training"]["hub_model_id"] = args.hub_model_id
     if args.max_steps is not None:
         cfg["training"]["max_steps"] = args.max_steps
     run = cfg["run"]["name"]

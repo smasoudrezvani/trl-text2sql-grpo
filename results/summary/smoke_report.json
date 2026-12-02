@@ -1,0 +1,46 @@
+{
+ "gpu_total_mib": 49140,
+ "stages": {
+  "A2_text_eval": {
+   "exit": 0,
+   "seconds": 149,
+   "peak_gpu_mib": 47580
+  },
+  "B_sft": {
+   "exit": 0,
+   "seconds": 453,
+   "peak_gpu_mib": 12336
+  },
+  "C_sft_eval": {
+   "exit": 0,
+   "seconds": 226,
+   "peak_gpu_mib": 47297
+  },
+  "D_grpo": {
+   "exit": 0,
+   "seconds": 434,
+   "peak_gpu_mib": 30318
+  },
+  "E_grpo_resume": {
+   "exit": 0,
+   "seconds": 222,
+   "peak_gpu_mib": 29358
+  },
+  "smoke-sft_manifest": {
+   "train_runtime": 132.4591,
+   "train_samples_per_second": 0.604,
+   "train_steps_per_second": 0.038,
+   "total_flos": 4823177023303680.0,
+   "train_loss": 0.48052563667297366,
+   "epoch": 0.03316749585406302
+  },
+  "smoke-grpo_manifest": {
+   "train_runtime": 56.6668,
+   "train_samples_per_second": 1.129,
+   "train_steps_per_second": 0.035,
+   "total_flos": 0.0,
+   "train_loss": 0.2150374948978424,
+   "epoch": 0.7058823529411765
+  }
+ }
+}
