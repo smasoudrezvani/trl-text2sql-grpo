@@ -51,6 +51,8 @@ def main() -> None:
                 shutil.move(tmp, target)
             logger.info("%s: %.0f MB", db_id, info.file_size / 1e6)
     logger.info("%d databases in %s", len(wanted), TRAIN_DBS)
+    # marker for scripts/gpu/session2.sh, which waits for the databases before its val stages
+    (TRAIN_DBS / ".complete").write_text("\n".join(sorted(wanted)) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

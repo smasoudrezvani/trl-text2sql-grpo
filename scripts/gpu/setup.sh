@@ -48,8 +48,11 @@ if [ "$SMOKE" = 1 ]; then
 else
   log "6/8 BIRD train.zip (8.9 GB, official link) + the 61 databases we use"
   mkdir -p data/raw
-  curl -L -C - --retry 10 --retry-delay 5 -s -o data/raw/train.zip \
-    https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip
+  # 16 parallel connections + resume: one connection to BIRD's server can be slow (2026-12-02:
+  # 2.8 MB/s from Turkiye, then dropped); curl -s also hid the error.
+  command -v aria2c >/dev/null 2>&1 || apt-get install -y -qq aria2
+  aria2c -x 16 -s 16 -c --console-log-level=warn --summary-interval=60 \
+    -d data/raw -o train.zip https://bird-bench.oss-cn-beijing.aliyuncs.com/train.zip
   EXPECTED=$(uv run python -c "import json; print(json.load(open('data/checksums.json'))['train_zip_bytes'])")
   ACTUAL=$(stat -c %s data/raw/train.zip)
   [ "$EXPECTED" = "$ACTUAL" ] || { echo "train.zip size $ACTUAL != $EXPECTED"; exit 1; }
