@@ -16,12 +16,10 @@ log "1/8 GPU and driver"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 CUDA_VER=$(nvidia-smi | grep -o 'CUDA Version: [0-9.]*' | awk '{print $3}')
 log "driver supports CUDA ${CUDA_VER}"
-python3 - "$CUDA_VER" <<'EOF'
-import sys
-major, minor = (int(x) for x in sys.argv[1].split(".")[:2])
-if (major, minor) < (13, 0):
-    sys.exit(f"driver CUDA {major}.{minor} < 13.0: torch 2.14 wheels need CUDA 13. Pick another host.")
-EOF
+if ! awk -v v="$CUDA_VER" 'BEGIN { split(v, a, "."); exit !(a[1] > 13 || (a[1] == 13 && a[2] >= 0)) }'; then
+  echo "driver CUDA ${CUDA_VER} < 13.0: torch 2.14 wheels need CUDA 13. Pick another host."
+  exit 1
+fi
 df -h . | tail -1
 
 log "2/8 uv + locked packages (incl. vLLM)"

@@ -14,7 +14,7 @@ uv run python scripts/make_gpu_env.py         # .env.gpu = HF_TOKEN only (never 
 ## Each machine
 
 1. **Pick an offer** (vast.ai console or `vastai search offers`):
-   RTX A6000 48 GB (fallback RTX 4090), 1 GPU, verified, reliability >= 0.98,
+   RTX 6000 Ada or RTX A6000, 48 GB (fallback L40S), 1 GPU, verified, reliability >= 0.98,
    **driver CUDA >= 13.0** (torch 2.14 wheels use CUDA 13), upload >= 100 Mbps, disk >= 120 GB,
    on-demand (interruptible only for the long GRPO run, after the resume test passed).
    Image: any recent Ubuntu + NVIDIA image with Python 3 and SSH (uv installs Python 3.12).
@@ -23,6 +23,7 @@ uv run python scripts/make_gpu_env.py         # .env.gpu = HF_TOKEN only (never 
    git bundle create ../trl-text2sql-grpo.bundle --all
    scp -P <port> ../trl-text2sql-grpo.bundle .env.gpu root@<host>:~/
    ssh -p <port> root@<host>
+   apt-get update -qq && apt-get install -y -qq git tmux curl   # if the image lacks them
    git clone ~/trl-text2sql-grpo.bundle trl-text2sql-grpo
    cd trl-text2sql-grpo && git checkout feat/scaffold && mv ~/.env.gpu .
    ```
