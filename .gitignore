@@ -58,3 +58,6 @@ logs/
 experiments/smoke-*/
 results/summary/groups_dryrun*
 experiments/groups_dryrun_*/
+
+# Pulled / generated run folders (originals in the private HF repos)
+experiments/

@@ -25,6 +25,7 @@ from text2sql_grpo.records import ROOT
 from text2sql_grpo.reward import ExecutionReward
 from text2sql_grpo.rollout_log import RolloutLogger
 from text2sql_grpo.training import (
+    TimeLimit,
     finish_manifest,
     last_checkpoint,
     load_config,
@@ -34,6 +35,7 @@ from text2sql_grpo.training import (
 )
 
 logger = logging.getLogger("train_grpo")
+
 COLUMNS = ("prompt", "gold_sql", "db_id", "qid", "split")
 
 
@@ -46,6 +48,8 @@ def main() -> None:
     p.add_argument("--output-dir", help="override run.output_dir (dated run folders)")
     p.add_argument("--hub-model-id", help="override training.hub_model_id (dated Hub repos)")
     p.add_argument("--max-steps", type=int, help="override training.max_steps (resume test)")
+    p.add_argument("--temperature", type=float, help="override training.temperature (measured)")
+    p.add_argument("--max-hours", type=float, help="override run.max_hours (time cap)")
     args = p.parse_args()
 
     cfg = load_config(args.config)
@@ -55,6 +59,10 @@ def main() -> None:
         cfg["training"]["hub_model_id"] = args.hub_model_id
     if args.max_steps is not None:
         cfg["training"]["max_steps"] = args.max_steps
+    if args.temperature is not None:
+        cfg["training"]["temperature"] = args.temperature
+    if args.max_hours is not None:
+        cfg["run"]["max_hours"] = args.max_hours
     run = cfg["run"]["name"]
     out_dir = ROOT / cfg["run"]["output_dir"]
     rows = list(read_rows(ROOT / cfg["data"]["train"]))[: cfg["data"].get("limit")]
@@ -109,6 +117,9 @@ def main() -> None:
         processing_class=tok,
         peft_config=peft_config,
     )
+    max_hours = cfg["run"].get("max_hours")
+    if max_hours:
+        trainer.add_callback(TimeLimit(float(max_hours)))
     write_manifest(out_dir, cfg, stage="grpo", n_train=len(train), resumed_from=str(resume))
     logger.info("GRPO on %d rows -> %s (resume from %s)", len(train), out_dir, resume)
     result = trainer.train(resume_from_checkpoint=str(resume) if resume else None)

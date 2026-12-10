@@ -157,3 +157,15 @@ def test_config_checkpoint_and_manifest(tmp_path):
     m = json.loads(write_manifest(tmp_path / "run", {"a": 1}, stage="sft").read_text())
     assert m["config"] == {"a": 1} and m["stage"] == "sft"
     assert "torch" in m["versions"] and "git_commit" in m
+
+
+def test_time_limit_stops_and_saves_after_the_budget():
+    from types import SimpleNamespace
+
+    from text2sql_grpo.training import TimeLimit
+
+    control = SimpleNamespace(should_save=False, should_training_stop=False)
+    state = SimpleNamespace(global_step=7)
+    assert not TimeLimit(1.0).on_step_end(None, state, control).should_training_stop
+    out = TimeLimit(0.0).on_step_end(None, state, control)  # budget already used up
+    assert out.should_training_stop and out.should_save

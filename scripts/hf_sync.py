@@ -40,6 +40,8 @@ DATA_FILES = (
     "data/datasets/val.jsonl",
     "data/datasets/val200.jsonl",
     "data/datasets/test.jsonl",
+    "data/datasets/dev.jsonl",
+    "data/raw/bird_dev/dev.json",
     "data/raw/minidev/mini_dev_sqlite.jsonl",
     "data/raw/minidev/manifest.json",
     "data/checksums.json",

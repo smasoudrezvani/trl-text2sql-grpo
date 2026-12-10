@@ -1,0 +1,43 @@
+{
+ "run": "sft",
+ "adapter": "experiments/2026-12-02-sft/final",
+ "n_questions": 100,
+ "g": 8,
+ "seed": 0,
+ "temperatures": {
+  "0.8": {
+   "groups": 100,
+   "samples": 800,
+   "useful_group_share": 0.77,
+   "all_correct_group_share": 0.17,
+   "no_correct_group_share": 0.19,
+   "mean_reward": 0.5673,
+   "status_shares": {
+    "correct": 0.54,
+    "error": 0.185,
+    "no_sql": 0.0013,
+    "runs_wrong": 0.2725,
+    "timeout": 0.0013
+   },
+   "cut_off_share": 0.0
+  },
+  "1": {
+   "groups": 100,
+   "samples": 800,
+   "useful_group_share": 0.94,
+   "all_correct_group_share": 0.05,
+   "no_correct_group_share": 0.2,
+   "mean_reward": 0.4672,
+   "status_shares": {
+    "correct": 0.4412,
+    "error": 0.2913,
+    "no_sql": 0.0013,
+    "not_select": 0.0025,
+    "runs_wrong": 0.26,
+    "timeout": 0.0037
+   },
+   "cut_off_share": 0.0
+  }
+ },
+ "best_temperature_by_useful_groups": "1"
+}

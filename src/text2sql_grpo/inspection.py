@@ -22,6 +22,7 @@ from text2sql_grpo.stats import (
 
 TRAIN_QUESTIONS = ROOT / "data/raw/bird23_train_filtered/train.jsonl"
 TEST_QUESTIONS = ROOT / "data/raw/minidev/mini_dev_sqlite.jsonl"
+DEV_QUESTIONS = ROOT / "data/raw/bird_dev/dev.json"
 TEST_DBS = ROOT / "data/raw/minidev/MINIDEV/dev_databases"
 TRAIN_ZIP = ROOT / "data/raw/train_databases.zip"
 WORK = ROOT / "data/work/inspect"
@@ -40,7 +41,7 @@ def load_question(split: str, qid: int) -> Question:
     Raises:
         KeyError: If it does not exist.
     """
-    path = TEST_QUESTIONS if split == "test" else TRAIN_QUESTIONS
+    path = {"test": TEST_QUESTIONS, "dev": DEV_QUESTIONS}.get(split, TRAIN_QUESTIONS)
     for q in load_questions(path):
         if q.qid == qid:
             return q
@@ -59,7 +60,7 @@ def open_db(db_id: str, split: str) -> Iterator[Path]:
     Yields:
         Path of the ``.sqlite`` file.
     """
-    if split == "test":
+    if split in ("test", "dev"):  # both use BIRD's 11 dev databases
         yield TEST_DBS / db_id / f"{db_id}.sqlite"
         return
     with BirdTrainZip(TRAIN_ZIP) as z, z.extracted_db(db_id, WORK) as path:

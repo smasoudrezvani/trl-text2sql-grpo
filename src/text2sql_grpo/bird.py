@@ -40,31 +40,34 @@ class Question:
     sql: str
 
 
-def load_questions(jsonl_path: Path) -> list[Question]:
-    """Load BIRD questions from a JSONL file (train-filtered or mini-dev format).
+def load_questions(path: Path) -> list[Question]:
+    """Load BIRD questions: JSONL (train-filtered, mini-dev) or a JSON list (official dev.json).
 
     Args:
-        jsonl_path: One JSON object per line with db_id, question, evidence and SQL.
+        path: ``.jsonl`` with one object per line, or ``.json`` holding a list of objects; each
+            object has db_id, question, evidence and SQL.
 
     Returns:
-        Questions in file order; ``qid`` is the mini-dev ``question_id`` if present, else the
-        line index.
+        Questions in file order; ``qid`` is the ``question_id`` if present, else the position.
     """
+    text = Path(path).read_text(encoding="utf-8")
+    if Path(path).suffix == ".json":
+        rows = json.loads(text)
+    else:
+        rows = [json.loads(line) if line.strip() else None for line in text.splitlines()]
     out: list[Question] = []
-    with Path(jsonl_path).open(encoding="utf-8") as f:
-        for i, line in enumerate(f):
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            out.append(
-                Question(
-                    qid=int(row.get("question_id", i)),
-                    db_id=row["db_id"],
-                    question=row["question"],
-                    evidence=row.get("evidence") or "",
-                    sql=row.get("SQL") or row["sql"],
-                )
+    for i, row in enumerate(rows):
+        if row is None:
+            continue
+        out.append(
+            Question(
+                qid=int(row.get("question_id", i)),
+                db_id=row["db_id"],
+                question=row["question"],
+                evidence=row.get("evidence") or "",
+                sql=row.get("SQL") or row["sql"],
             )
+        )
     return out
 
 

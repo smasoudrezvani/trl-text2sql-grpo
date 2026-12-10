@@ -99,3 +99,14 @@ def test_extract_inner_zip_then_open_directly(nested_zip, tmp_path):
         assert z.db_ids() == ["books", "craftbeer"]
         with z.extracted_db("craftbeer", tmp_path / "w") as db:
             assert db.stat().st_size > 0
+
+
+def test_load_questions_from_official_dev_json_list(tmp_path):
+    rows = [
+        {"question_id": 0, "db_id": "a", "question": "q0", "evidence": "", "SQL": "SELECT 1"},
+        {"question_id": 7, "db_id": "b", "question": "q7", "evidence": "h", "SQL": "SELECT 2"},
+    ]
+    path = tmp_path / "dev.json"
+    path.write_text(json.dumps(rows))
+    qs = load_questions(path)
+    assert [(q.qid, q.db_id, q.evidence) for q in qs] == [(0, "a", ""), (7, "b", "h")]

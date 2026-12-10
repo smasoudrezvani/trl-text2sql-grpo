@@ -5,7 +5,8 @@
   (all G samples of that prompt at one training step).
 
 Question ids are only unique within a source: ``split == "test"`` means a BIRD mini-dev
-``question_id``; any other split means the line index in bird23-train-filtered.
+``question_id``, ``split == "dev"`` an official BIRD dev ``question_id``; any other split means
+the line index in bird23-train-filtered.
 """
 
 from __future__ import annotations

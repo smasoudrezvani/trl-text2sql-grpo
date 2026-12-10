@@ -1,7 +1,7 @@
 """Build the SFT / GRPO / validation / test datasets (TRL conversational JSONL).
 
 Reads splits/*.json, the questions, and the schema cache (data/cache/schemas/, made by
-scripts/count_prompt_tokens.py). Writes data/datasets/{sft,grpo,val,val200,test}.jsonl.
+scripts/count_prompt_tokens.py). Writes data/datasets/{sft,grpo,val,val200,test,dev}.jsonl.
 val200 = fixed 200-question validation subset (seed 0) for choosing GRPO checkpoints.
 
 Usage:
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPLITS = ROOT / "splits"
 TRAIN_Q = ROOT / "data/raw/bird23_train_filtered/train.jsonl"
 TEST_Q = ROOT / "data/raw/minidev/mini_dev_sqlite.jsonl"
+DEV_Q = ROOT / "data/raw/bird_dev/dev.json"  # 0.7 MB, fetched from dev.zip with remotezip
 VAL_SUBSET = 200
 
 logger = logging.getLogger("build_datasets")
@@ -49,6 +50,12 @@ def main() -> None:
         (make_row(q, "test", schema_text(q.db_id, "test"), False) for q in test),
     )
     logger.info("test: %d rows", n)
+    dev = load_questions(DEV_Q)
+    n = write_rows(
+        DATASETS / "dev.jsonl",
+        (make_row(q, "dev", schema_text(q.db_id, "dev"), False) for q in dev),
+    )
+    logger.info("dev: %d rows (official BIRD dev, same 11 databases as mini-dev)", n)
 
 
 if __name__ == "__main__":

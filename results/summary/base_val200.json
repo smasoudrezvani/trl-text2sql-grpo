@@ -1,0 +1,22 @@
+{
+ "n": 200,
+ "ex_bird": 0.43,
+ "ex_bird_ci95": [
+  0.36,
+  0.5
+ ],
+ "ex_strict": 0.42,
+ "status_counts": {
+  "runs_wrong": 75,
+  "correct": 86,
+  "error": 39
+ },
+ "run": "base_val200",
+ "model": "models/ministral3-3b-text",
+ "adapter": null,
+ "dataset": "data/datasets/val200.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 37.5,
+ "truncated_this_call": 0
+}

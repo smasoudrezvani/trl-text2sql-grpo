@@ -8,6 +8,7 @@ LANGUAGE MODEL only. Ministral 3's vision tower has layers with the same names
 from __future__ import annotations
 
 import json
+import logging
 import platform
 import subprocess
 import time
@@ -16,8 +17,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from transformers import TrainerCallback
 
 from text2sql_grpo.records import ROOT
+
+logger = logging.getLogger(__name__)
 
 # Matches text-model names ("model.layers.N.self_attn.q_proj", used since GPU step 1) and the
 # text+vision class ("model.language_model.layers..."); the vision tower and projector are
@@ -169,3 +173,27 @@ def last_checkpoint(out_dir: Path) -> Path | None:
     """
     ckpts = [p for p in Path(out_dir).glob("checkpoint-*") if p.name.split("-")[-1].isdigit()]
     return max(ckpts, key=lambda p: int(p.name.split("-")[-1])) if ckpts else None
+
+
+class TimeLimit(TrainerCallback):
+    """Stop training (and save a checkpoint) once ``max_hours`` of wall time have passed.
+
+    A cost guard for paid GPU time: the run ends cleanly at the next step after the limit.
+    """
+
+    def __init__(self, max_hours: float) -> None:
+        """Set the limit.
+
+        Args:
+            max_hours: Wall-clock budget for this training call.
+        """
+        self.max_s = max_hours * 3600
+        self.t0 = time.monotonic()
+
+    def on_step_end(self, args, state, control, **kwargs):  # noqa: ANN001, ANN201, ANN003
+        """Ask the trainer to save and stop once the time is up."""
+        if time.monotonic() - self.t0 >= self.max_s:
+            logger.info("time limit reached at step %d: saving and stopping", state.global_step)
+            control.should_save = True
+            control.should_training_stop = True
+        return control

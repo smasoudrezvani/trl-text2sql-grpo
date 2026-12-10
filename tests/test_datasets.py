@@ -58,3 +58,9 @@ def test_schema_text_reads_train_and_test_cache_entries(tmp_path: Path):
 def test_db_path_layout(tmp_path):
     assert db_path("books", "grpo", train_dbs=tmp_path) == tmp_path / "books.sqlite"
     assert db_path("x", "test", test_dbs=tmp_path) == tmp_path / "x" / "x.sqlite"
+
+
+def test_dev_split_uses_the_dev_databases_and_cache(tmp_path):
+    (tmp_path / "test__books.json").write_text(json.dumps({"plain": "TP", "notes": "TN"}))
+    assert schema_text("books", "dev", cache=tmp_path) == "TN"
+    assert db_path("x", "dev", test_dbs=tmp_path) == tmp_path / "x" / "x.sqlite"

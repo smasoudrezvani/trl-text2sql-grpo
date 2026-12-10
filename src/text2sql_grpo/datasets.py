@@ -26,6 +26,9 @@ SCHEMA_CACHE = ROOT / "data/cache/schemas"
 DATASETS = ROOT / "data/datasets"
 TRAIN_DBS = ROOT / "data/dbs/train"
 TEST_DBS = ROOT / "data/raw/minidev/MINIDEV/dev_databases"
+# Splits on BIRD's 11 dev databases: mini-dev 2026 ("test") and the official dev set ("dev",
+# 1,534 q); scripts/check_dev_dbs.py verifies dev.zip ships byte-identical databases.
+DEV_DB_SPLITS = ("test", "dev")
 
 
 def answer_block(sql: str) -> str:
@@ -52,7 +55,7 @@ def schema_text(db_id: str, split: str, with_notes: bool = True, cache: Path = S
     Returns:
         Schema text.
     """
-    name = f"test__{db_id}" if split == "test" else db_id
+    name = f"test__{db_id}" if split in DEV_DB_SPLITS else db_id
     data = json.loads((cache / f"{name}.json").read_text(encoding="utf-8"))
     return data["notes" if with_notes else "plain"]
 
@@ -138,6 +141,6 @@ def db_path(db_id: str, split: str, train_dbs: Path = TRAIN_DBS, test_dbs: Path 
     Returns:
         Path of the ``.sqlite`` file.
     """
-    if split == "test":
+    if split in DEV_DB_SPLITS:
         return test_dbs / db_id / f"{db_id}.sqlite"
     return train_dbs / f"{db_id}.sqlite"

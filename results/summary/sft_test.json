@@ -1,0 +1,24 @@
+{
+ "n": 500,
+ "ex_bird": 0.038,
+ "ex_bird_ci95": [
+  0.022,
+  0.056
+ ],
+ "ex_strict": 0.032,
+ "status_counts": {
+  "error": 90,
+  "correct": 19,
+  "runs_wrong": 388,
+  "no_sql": 1,
+  "timeout": 2
+ },
+ "run": "sft_test",
+ "model": "models/ministral3-3b-text",
+ "adapter": "experiments/2026-12-02-sft/final",
+ "dataset": "data/datasets/test.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 364.9,
+ "truncated_this_call": 1
+}

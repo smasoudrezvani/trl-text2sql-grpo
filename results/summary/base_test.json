@@ -1,0 +1,25 @@
+{
+ "n": 500,
+ "ex_bird": 0.09,
+ "ex_bird_ci95": [
+  0.066,
+  0.116
+ ],
+ "ex_strict": 0.084,
+ "status_counts": {
+  "runs_wrong": 247,
+  "error": 180,
+  "correct": 45,
+  "no_sql": 20,
+  "timeout": 5,
+  "not_select": 3
+ },
+ "run": "base_test",
+ "model": "models/ministral3-3b-text",
+ "adapter": null,
+ "dataset": "data/datasets/test.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 372.4,
+ "truncated_this_call": 20
+}
