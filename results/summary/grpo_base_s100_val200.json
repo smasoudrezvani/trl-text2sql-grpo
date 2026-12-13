@@ -1,0 +1,23 @@
+{
+ "n": 200,
+ "ex_bird": 0.53,
+ "ex_bird_ci95": [
+  0.46,
+  0.6
+ ],
+ "ex_strict": 0.495,
+ "status_counts": {
+  "runs_wrong": 71,
+  "correct": 106,
+  "error": 22,
+  "not_select": 1
+ },
+ "run": "grpo_base_s100_val200",
+ "model": "models/ministral3-3b-text",
+ "adapter": "experiments/2026-12-13-grpo-base/checkpoint-100",
+ "dataset": "data/datasets/val200.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 84.2,
+ "truncated_this_call": 0
+}

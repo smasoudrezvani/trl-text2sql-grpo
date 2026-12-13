@@ -1,0 +1,25 @@
+{
+ "n": 500,
+ "ex_bird": 0.074,
+ "ex_bird_ci95": [
+  0.052,
+  0.098
+ ],
+ "ex_strict": 0.068,
+ "status_counts": {
+  "error": 107,
+  "runs_wrong": 336,
+  "correct": 37,
+  "no_sql": 12,
+  "timeout": 4,
+  "not_select": 4
+ },
+ "run": "grpo_base_test",
+ "model": "models/ministral3-3b-text",
+ "adapter": "experiments/2026-12-13-grpo-base/checkpoint-296",
+ "dataset": "data/datasets/test.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 430.3,
+ "truncated_this_call": 102
+}

@@ -1,0 +1,44 @@
+{
+ "run": "base",
+ "adapter": null,
+ "n_questions": 100,
+ "g": 8,
+ "seed": 0,
+ "temperatures": {
+  "0.8": {
+   "groups": 100,
+   "samples": 800,
+   "useful_group_share": 0.81,
+   "all_correct_group_share": 0.1,
+   "no_correct_group_share": 0.33,
+   "mean_reward": 0.3636,
+   "status_shares": {
+    "correct": 0.3362,
+    "error": 0.3488,
+    "no_sql": 0.0075,
+    "not_select": 0.0112,
+    "runs_wrong": 0.2737,
+    "timeout": 0.0225
+   },
+   "cut_off_share": 0.0063
+  },
+  "1": {
+   "groups": 100,
+   "samples": 800,
+   "useful_group_share": 0.86,
+   "all_correct_group_share": 0.04,
+   "no_correct_group_share": 0.38,
+   "mean_reward": 0.2869,
+   "status_shares": {
+    "correct": 0.2675,
+    "error": 0.465,
+    "no_sql": 0.0312,
+    "not_select": 0.0262,
+    "runs_wrong": 0.1938,
+    "timeout": 0.0163
+   },
+   "cut_off_share": 0.08
+  }
+ },
+ "best_temperature_by_useful_groups": "1"
+}
