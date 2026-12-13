@@ -19,7 +19,7 @@ from pathlib import Path
 from datasets import Dataset
 from trl import GRPOConfig, GRPOTrainer
 
-from text2sql_grpo.datasets import db_path, read_rows
+from text2sql_grpo.datasets import db_path, filter_by_prompt_tokens, read_rows
 from text2sql_grpo.prompt import MODEL_ID, load_tokenizer
 from text2sql_grpo.records import ROOT
 from text2sql_grpo.reward import ExecutionReward
@@ -65,7 +65,13 @@ def main() -> None:
         cfg["run"]["max_hours"] = args.max_hours
     run = cfg["run"]["name"]
     out_dir = ROOT / cfg["run"]["output_dir"]
+    tok = load_tokenizer(cfg["model"].get("tokenizer", MODEL_ID))
     rows = list(read_rows(ROOT / cfg["data"]["train"]))[: cfg["data"].get("limit")]
+    max_prompt = cfg["data"].get("max_prompt_tokens")
+    if max_prompt:
+        before = len(rows)
+        rows = filter_by_prompt_tokens(rows, tok, int(max_prompt))
+        logger.info("prompts <= %s tokens: kept %d of %d questions", max_prompt, len(rows), before)
     train = Dataset.from_list([{k: r[k] for k in COLUMNS} for r in rows])
 
     db_paths = {r["db_id"]: db_path(r["db_id"], r["split"]) for r in rows}
@@ -97,7 +103,6 @@ def main() -> None:
         rollout_logger=rollout_logger,
     )
 
-    tok = load_tokenizer(cfg["model"].get("tokenizer", MODEL_ID))
     model = load_model(cfg["model"]["id"], cfg["model"].get("dtype", "bfloat16"))
     sft_adapter = cfg["model"].get("sft_adapter")
     peft_config = None

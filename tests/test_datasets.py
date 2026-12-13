@@ -64,3 +64,16 @@ def test_dev_split_uses_the_dev_databases_and_cache(tmp_path):
     (tmp_path / "test__books.json").write_text(json.dumps({"plain": "TP", "notes": "TN"}))
     assert schema_text("books", "dev", cache=tmp_path) == "TN"
     assert db_path("x", "dev", test_dbs=tmp_path) == tmp_path / "x" / "x.sqlite"
+
+
+def test_filter_by_prompt_tokens_keeps_short_prompts():
+    from text2sql_grpo.datasets import filter_by_prompt_tokens
+
+    class FakeTok:
+        def apply_chat_template(self, messages, **kwargs):
+            return {"input_ids": list(range(len(messages[1]["content"])))}
+
+    rows = [make_row(Q, "grpo", "S" * n, False) for n in (10, 500, 50)]
+    sizes = [len(r["prompt"][1]["content"]) for r in rows]
+    kept = filter_by_prompt_tokens(rows, FakeTok(), max_tokens=sizes[2])
+    assert kept == [rows[0], rows[2]]

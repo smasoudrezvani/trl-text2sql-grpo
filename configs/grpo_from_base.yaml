@@ -10,6 +10,7 @@ model:
   dtype: bfloat16
 data:
   train: data/datasets/grpo.jsonl
+  max_prompt_tokens: 4000   # option B (2026-12-13): ~3x more steps per hour; eval uses full prompts
 lora:            # new adapter on the base model (decision 9-4: LM only)
   r: 16
   alpha: 32
@@ -21,9 +22,9 @@ rollout_log:     # experiments/<run>/rollouts.jsonl for show_rollouts.py
   first_steps: 20
   every: 10
 training:        # passed to trl.GRPOConfig
-  num_generations: 8                 # G
+  num_generations: 4                 # G (option B, 2026-12-13; was 8)
   per_device_train_batch_size: 2     # completions per micro-batch (8 OOMed on full prompts, 2026-12-13)
-  gradient_accumulation_steps: 16    # 2 x 16 = 32 completions = 4 prompts x G=8 per optimizer step
+  gradient_accumulation_steps: 8     # 2 x 8 = 16 completions = 4 prompts x G=4 per optimizer step
   max_completion_length: 512
   temperature: 1.0                   # decision 9-3 (A): replaced by the measured best (0.8 or 1.0)
   beta: 0.0                          # no KL term (TRL default)
@@ -38,7 +39,7 @@ training:        # passed to trl.GRPOConfig
   bf16: true
   gradient_checkpointing: true
   logging_steps: 1
-  save_steps: 50                     # 1 checkpoint per 50 steps, each scored on val200
+  save_steps: 25                     # ~6 checkpoints in 3.5 h, each scored on val200
   seed: 0
   report_to: none
   push_to_hub: true                  # private run repo; every save uploads the run folder

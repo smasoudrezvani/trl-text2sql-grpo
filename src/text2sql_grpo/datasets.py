@@ -17,6 +17,7 @@ import json
 import random
 from collections.abc import Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 from text2sql_grpo.bird import Question
 from text2sql_grpo.prompt import build_messages
@@ -144,3 +145,23 @@ def db_path(db_id: str, split: str, train_dbs: Path = TRAIN_DBS, test_dbs: Path 
     if split in DEV_DB_SPLITS:
         return test_dbs / db_id / f"{db_id}.sqlite"
     return train_dbs / f"{db_id}.sqlite"
+
+
+def filter_by_prompt_tokens(rows: list[dict], tok: Any, max_tokens: int) -> list[dict]:  # noqa: ANN401
+    """Keep rows whose chat prompt is at most ``max_tokens`` tokens (GRPO training only).
+
+    Decided 2026-12-13 (option B): full-length prompts made a GRPO step take ~4 minutes; training
+    on prompts <= 4,000 tokens (~74% of the GRPO questions) roughly triples the number of steps
+    per hour. Evaluation always uses every question with its full prompt.
+
+    Args:
+        rows: Dataset rows with a "prompt" (chat messages).
+        tok: Tokenizer (load_tokenizer).
+        max_tokens: Longest allowed prompt.
+
+    Returns:
+        The kept rows, in order.
+    """
+    from text2sql_grpo.prompt import count_prompt_tokens
+
+    return [r for r in rows if count_prompt_tokens(tok, r["prompt"]) <= max_tokens]
