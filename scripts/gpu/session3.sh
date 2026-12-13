@@ -57,9 +57,12 @@ else
   echo "SKIP_DEV=1: skipping the BIRD dev stages"
 fi
 
-stage S4_temps_base uv run python scripts/measure_groups.py --run base --n-questions 100 --g 8 \
-  --temps 0.8 1.0 --backend vllm
-TEMP=$(uv run python -c "import json; print(json.load(open('results/summary/groups_base.json'))['best_temperature_by_useful_groups'])" 2>/dev/null || echo 1.0)
+# TEMP=<t> skips the measurement (2026-12-13: already measured, T=1.0)
+if [ -z "${TEMP:-}" ]; then
+  stage S4_temps_base uv run python scripts/measure_groups.py --run base --n-questions 100 --g 8 \
+    --temps 0.8 1.0 --backend vllm
+  TEMP=$(uv run python -c "import json; print(json.load(open('results/summary/groups_base.json'))['best_temperature_by_useful_groups'])" 2>/dev/null || echo 1.0)
+fi
 echo "GRPO temperature (more useful groups on the base model): $TEMP"
 
 stage S4_grpo_base uv run python scripts/train_grpo.py --config configs/grpo_from_base.yaml \
