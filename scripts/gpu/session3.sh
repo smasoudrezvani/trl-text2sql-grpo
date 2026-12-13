@@ -43,11 +43,18 @@ stage() {  # stage NAME COMMAND...
 }
 EVAL="uv run python scripts/evaluate.py --backend vllm"
 
-stage S3_dev_dbs uv run python scripts/check_dev_dbs.py || { echo "STOP: dev databases differ"; exit 1; }
-stage S3_base_dev $EVAL --run base_dev --dataset data/datasets/dev.jsonl
-if stage S3_pull_sft uv run python scripts/hf_sync.py pull-run --repo text2sql-grpo-sft-2026-12-02 --dir "$SFT"; then
-  stage S3_sft_dev $EVAL --run sft_dev --dataset data/datasets/dev.jsonl --adapter "$SFT/final"
-  rm -rf "$SFT/final_merged"
+# SKIP_DEV=1: skip every BIRD dev stage (2026-12-13: 5 of dev.zip's 11 databases differ from the
+# mini-dev copies, so dev needs its own databases; done in a later session).
+SKIP_DEV=${SKIP_DEV:-0}
+if [ "$SKIP_DEV" != 1 ]; then
+  stage S3_dev_dbs uv run python scripts/check_dev_dbs.py || { echo "STOP: dev databases differ (rerun with SKIP_DEV=1)"; exit 1; }
+  stage S3_base_dev $EVAL --run base_dev --dataset data/datasets/dev.jsonl
+  if stage S3_pull_sft uv run python scripts/hf_sync.py pull-run --repo text2sql-grpo-sft-2026-12-02 --dir "$SFT"; then
+    stage S3_sft_dev $EVAL --run sft_dev --dataset data/datasets/dev.jsonl --adapter "$SFT/final"
+    rm -rf "$SFT/final_merged"
+  fi
+else
+  echo "SKIP_DEV=1: skipping the BIRD dev stages"
 fi
 
 stage S4_temps_base uv run python scripts/measure_groups.py --run base --n-questions 100 --g 8 \
@@ -78,7 +85,9 @@ EOF
 )
 echo "best checkpoint on val200: ${BEST:-none}"
 if [ -n "$BEST" ]; then
-  stage S6_grpo_dev $EVAL --run grpo_base_dev --dataset data/datasets/dev.jsonl --adapter "$BEST"
+  if [ "$SKIP_DEV" != 1 ]; then
+    stage S6_grpo_dev $EVAL --run grpo_base_dev --dataset data/datasets/dev.jsonl --adapter "$BEST"
+  fi
   stage S6_grpo_test $EVAL --run grpo_base_test --dataset data/datasets/test.jsonl --adapter "$BEST"
 fi
 
