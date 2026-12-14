@@ -27,9 +27,12 @@ SCHEMA_CACHE = ROOT / "data/cache/schemas"
 DATASETS = ROOT / "data/datasets"
 TRAIN_DBS = ROOT / "data/dbs/train"
 TEST_DBS = ROOT / "data/raw/minidev/MINIDEV/dev_databases"
-# Splits on BIRD's 11 dev databases: mini-dev 2026 ("test") and the official dev set ("dev",
-# 1,534 q); scripts/check_dev_dbs.py verifies dev.zip ships byte-identical databases.
-DEV_DB_SPLITS = ("test", "dev")
+# The official BIRD dev set ("dev", 1,534 q) uses the same 11 database NAMES as mini-dev 2026
+# ("test"), but 5 of dev.zip's databases hold different rows (checked 2026-12-14 with
+# scripts/compare_dev_dbs.py: 85 dev gold queries change result on the mini-dev copies).
+# So each split reads its own copies and its own schema-cache entries.
+DEV_DBS = ROOT / "data/raw/bird_dev/dev_databases"
+DB_SPLIT_PREFIX = {"test": "test__", "dev": "dev__"}
 
 
 def answer_block(sql: str) -> str:
@@ -49,14 +52,15 @@ def schema_text(db_id: str, split: str, with_notes: bool = True, cache: Path = S
 
     Args:
         db_id: Database id.
-        split: "test" reads the mini-dev cache entry (``test__<db>``); others the train one.
+        split: "test" reads ``test__<db>`` (mini-dev), "dev" reads ``dev__<db>`` (dev.zip);
+            train splits read ``<db>``.
         with_notes: Include column notes.
         cache: Cache folder.
 
     Returns:
         Schema text.
     """
-    name = f"test__{db_id}" if split in DEV_DB_SPLITS else db_id
+    name = DB_SPLIT_PREFIX.get(split, "") + db_id
     data = json.loads((cache / f"{name}.json").read_text(encoding="utf-8"))
     return data["notes" if with_notes else "plain"]
 
@@ -129,21 +133,30 @@ def fixed_subset(ids: Iterable[int], n: int, seed: int = 0) -> list[int]:
     return sorted(random.Random(seed).sample(pool, n))
 
 
-def db_path(db_id: str, split: str, train_dbs: Path = TRAIN_DBS, test_dbs: Path = TEST_DBS) -> Path:
+def db_path(
+    db_id: str,
+    split: str,
+    train_dbs: Path = TRAIN_DBS,
+    test_dbs: Path = TEST_DBS,
+    dev_dbs: Path = DEV_DBS,
+) -> Path:
     """Where a question's database lives on this machine.
 
     Args:
         db_id: Database id.
-        split: "test" (mini-dev folder) or a train split (``data/dbs/train``, filled by
-            scripts/extract_dbs.py).
+        split: "test" (mini-dev folder), "dev" (dev.zip folder) or a train split
+            (``data/dbs/train``).
         train_dbs: Train database folder.
         test_dbs: Mini-dev database folder.
+        dev_dbs: BIRD dev database folder.
 
     Returns:
         Path of the ``.sqlite`` file.
     """
-    if split in DEV_DB_SPLITS:
+    if split == "test":
         return test_dbs / db_id / f"{db_id}.sqlite"
+    if split == "dev":
+        return dev_dbs / db_id / f"{db_id}.sqlite"
     return train_dbs / f"{db_id}.sqlite"
 
 

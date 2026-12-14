@@ -1,7 +1,10 @@
 """Move data and results between the laptop, the GPU machine and PRIVATE Hugging Face repos.
 
 Repos (private, owner = the HF_TOKEN's user):
-* <user>/text2sql-grpo-data  (dataset): datasets, schema cache, mini-dev questions, checksums
+* <user>/text2sql-grpo-data  (dataset): datasets, schema cache, mini-dev questions, checksums,
+  and ALL databases: data/dbs/train (61 + .complete, uploaded from the GPU machine 2026-12-13),
+  data/raw/minidev (11, same day), data/raw/bird_dev/dev_databases (11, push-dbs). Since then
+  setup.sh needs no download from BIRD's server.
 * <user>/text2sql-grpo-runs  (model):   results/raw + results/summary of evaluation runs
 Training runs push themselves (transformers push_to_hub, hub_strategy="checkpoint"), one
 private repo per run; ``pull-run`` fetches one back (to inspect it, or to resume on a new
@@ -14,6 +17,7 @@ Usage:
     uv run python scripts/hf_sync.py checksums       # laptop: write data/checksums.json
     uv run python scripts/hf_sync.py push-data       # laptop, once
     uv run python scripts/hf_sync.py push-smoke      # laptop, once (GPU step 1 data)
+    uv run python scripts/hf_sync.py push-dbs        # laptop, once: dev.zip's 11 databases
     uv run python scripts/hf_sync.py pull-data       # GPU machine
     uv run python scripts/hf_sync.py push-results    # GPU machine, after each evaluation
     uv run python scripts/hf_sync.py pull-results    # laptop
@@ -73,16 +77,22 @@ def _sha256(path: Path) -> str:
 
 
 def write_checksums() -> None:
-    """Laptop: sha256 of the mini-dev databases + the BIRD train.zip size, to verify downloads."""
+    """Laptop: sha256 of the mini-dev and dev databases (+ train.zip size), to verify downloads."""
     raw = ROOT / "data/raw"
-    dbs = sorted((raw / "minidev/MINIDEV/dev_databases").glob("*/*.sqlite"))
-    doc = {
-        "minidev_sqlite": {p.relative_to(raw).as_posix(): _sha256(p) for p in dbs},
-        "train_zip_bytes": (raw / "train.zip").stat().st_size,
-    }
     out = ROOT / "data/checksums.json"
+    old = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+    mini = sorted((raw / "minidev/MINIDEV/dev_databases").glob("*/*.sqlite"))
+    dev = sorted((raw / "bird_dev/dev_databases").glob("*/*.sqlite"))
+    zip_path = raw / "train.zip"
+    doc = {
+        "minidev_sqlite": {p.relative_to(raw).as_posix(): _sha256(p) for p in mini},
+        "dev_sqlite": {p.relative_to(raw).as_posix(): _sha256(p) for p in dev},
+        "train_zip_bytes": (
+            zip_path.stat().st_size if zip_path.exists() else old.get("train_zip_bytes")
+        ),
+    }
     out.write_text(json.dumps(doc, indent=1), encoding="utf-8", newline="\n")
-    logger.info("checksums for %d mini-dev databases -> %s", len(dbs), out.relative_to(ROOT))
+    logger.info("checksums: %d mini-dev + %d dev databases -> %s", len(mini), len(dev), out.name)
 
 
 def push_data() -> None:
@@ -122,6 +132,26 @@ def push_smoke() -> None:
             path_or_fileobj=ROOT / rel, path_in_repo=rel, repo_id=rid, repo_type="dataset"
         )
     logger.info("smoke data pushed -> %s (private)", rid)
+
+
+def push_dbs() -> None:
+    """Laptop: upload dev.zip's 11 databases (+ database_description CSVs) to the data repo."""
+    from huggingface_hub import HfApi
+
+    tok = token()
+    api = HfApi(token=tok)
+    rid = repo_id(DATA_REPO, tok)
+    if not api.repo_info(rid, repo_type="dataset").private:
+        raise SystemExit(f"{rid} is not private: refusing to upload BIRD databases")
+    rel = "data/raw/bird_dev/dev_databases"
+    api.upload_folder(
+        folder_path=ROOT / rel,
+        path_in_repo=rel,
+        repo_id=rid,
+        repo_type="dataset",
+        allow_patterns=["*.sqlite", "*.csv"],
+    )
+    logger.info("dev databases pushed -> %s (private)", rid)
 
 
 def pull_data() -> None:
@@ -192,6 +222,7 @@ def main() -> None:
             "checksums",
             "push-data",
             "push-smoke",
+            "push-dbs",
             "pull-data",
             "push-results",
             "pull-results",
@@ -210,6 +241,7 @@ def main() -> None:
         "checksums": write_checksums,
         "push-data": push_data,
         "push-smoke": push_smoke,
+        "push-dbs": push_dbs,
         "pull-data": pull_data,
         "push-results": push_results,
         "pull-results": pull_results,

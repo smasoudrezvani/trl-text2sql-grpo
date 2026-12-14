@@ -11,7 +11,7 @@ data:
 lora:
   r: 16
   alpha: 32
-  dropout: 0.0
+  dropout: 0.05   # like configs/sft.yaml, so the dry run checks GRPO overrides it to 0.0
 training:
   max_steps: 2
   learning_rate: 1.0e-4

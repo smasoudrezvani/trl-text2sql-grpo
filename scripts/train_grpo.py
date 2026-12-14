@@ -6,8 +6,8 @@ experiments/<run>/rollouts.jsonl for scripts/show_rollouts.py. ``--resume`` cont
 newest checkpoint and drops rollout groups sampled after it, so nothing is duplicated.
 
 Usage:
-    uv run python scripts/train_grpo.py --config configs/grpo.yaml
-    uv run python scripts/train_grpo.py --config configs/grpo.yaml --resume
+    uv run python scripts/train_grpo.py --config configs/grpo_from_sft.yaml
+    uv run python scripts/train_grpo.py --config configs/grpo_from_sft.yaml --resume
 """
 
 from __future__ import annotations
@@ -50,6 +50,9 @@ def main() -> None:
     p.add_argument("--max-steps", type=int, help="override training.max_steps (resume test)")
     p.add_argument("--temperature", type=float, help="override training.temperature (measured)")
     p.add_argument("--max-hours", type=float, help="override run.max_hours (time cap)")
+    p.add_argument(
+        "--sft-adapter", help="override model.sft_adapter (where the SFT run was pulled)"
+    )
     args = p.parse_args()
 
     cfg = load_config(args.config)
@@ -63,6 +66,8 @@ def main() -> None:
         cfg["training"]["temperature"] = args.temperature
     if args.max_hours is not None:
         cfg["run"]["max_hours"] = args.max_hours
+    if args.sft_adapter:
+        cfg["model"]["sft_adapter"] = args.sft_adapter
     run = cfg["run"]["name"]
     out_dir = ROOT / cfg["run"]["output_dir"]
     tok = load_tokenizer(cfg["model"].get("tokenizer", MODEL_ID))
@@ -107,9 +112,15 @@ def main() -> None:
     sft_adapter = cfg["model"].get("sft_adapter")
     peft_config = None
     if sft_adapter:
-        from peft import PeftModel
+        from peft import LoraConfig, PeftModel
 
-        model = PeftModel.from_pretrained(model, str(ROOT / sft_adapter), is_trainable=True)
+        # Same LoRA dropout as the GRPO-from-base run (0.0), not the SFT run's saved 0.05, so
+        # the two GRPO runs differ only in their starting point.
+        adapter_cfg = LoraConfig.from_pretrained(str(ROOT / sft_adapter))
+        adapter_cfg.lora_dropout = float(cfg["lora"]["dropout"])
+        model = PeftModel.from_pretrained(
+            model, str(ROOT / sft_adapter), is_trainable=True, config=adapter_cfg
+        )
     else:
         peft_config = lora_config(cfg["lora"])
 

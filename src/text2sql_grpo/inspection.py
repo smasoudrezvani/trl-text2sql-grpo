@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from text2sql_grpo.bird import BirdTrainZip, Question, load_questions
+from text2sql_grpo.datasets import db_path
 from text2sql_grpo.records import ROOT
 from text2sql_grpo.scorer import ExecResult
 from text2sql_grpo.stats import (
@@ -23,7 +24,6 @@ from text2sql_grpo.stats import (
 TRAIN_QUESTIONS = ROOT / "data/raw/bird23_train_filtered/train.jsonl"
 TEST_QUESTIONS = ROOT / "data/raw/minidev/mini_dev_sqlite.jsonl"
 DEV_QUESTIONS = ROOT / "data/raw/bird_dev/dev.json"
-TEST_DBS = ROOT / "data/raw/minidev/MINIDEV/dev_databases"
 TRAIN_ZIP = ROOT / "data/raw/train_databases.zip"
 WORK = ROOT / "data/work/inspect"
 
@@ -54,14 +54,14 @@ def open_db(db_id: str, split: str) -> Iterator[Path]:
 
     Args:
         db_id: Database id.
-        split: "test" (mini-dev folder on disk) or a train split (copied out of the zip and
+        split: "test" / "dev" (folders on disk) or a train split (copied out of the zip and
             deleted afterwards).
 
     Yields:
         Path of the ``.sqlite`` file.
     """
-    if split in ("test", "dev"):  # both use BIRD's 11 dev databases
-        yield TEST_DBS / db_id / f"{db_id}.sqlite"
+    if split in ("test", "dev"):  # each has its own copies of BIRD's 11 dev databases
+        yield db_path(db_id, split)
         return
     with BirdTrainZip(TRAIN_ZIP) as z, z.extracted_db(db_id, WORK) as path:
         yield path

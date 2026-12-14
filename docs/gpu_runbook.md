@@ -6,8 +6,9 @@ Destroy the machine as soon as no job is running (a stopped machine still bills 
 ## Once, on the laptop
 
 ```bash
-uv run python scripts/hf_sync.py checksums    # data/checksums.json (mini-dev sha256, train.zip size)
+uv run python scripts/hf_sync.py checksums    # data/checksums.json (mini-dev + dev sha256, train.zip size)
 uv run python scripts/hf_sync.py push-data    # private HF dataset repo <user>/text2sql-grpo-data
+uv run python scripts/hf_sync.py push-dbs     # dev.zip's 11 databases (train + mini-dev dbs are there since 2026-12-13)
 uv run python scripts/make_gpu_env.py         # .env.gpu = HF_TOKEN only (never copy .env!)
 ```
 
@@ -27,7 +28,8 @@ uv run python scripts/make_gpu_env.py         # .env.gpu = HF_TOKEN only (never 
    git clone ~/trl-text2sql-grpo.bundle trl-text2sql-grpo
    cd trl-text2sql-grpo && git checkout feat/scaffold && mv ~/.env.gpu .
    ```
-3. **Set up** (~15 min): `bash scripts/gpu/setup.sh` -> ends with `READY`.
+3. **Set up** (~15 min): `bash scripts/gpu/setup.sh` -> ends with `READY`. All databases come
+   from the private data repo and are verified (scripts/verify_dbs.py); BIRD's server is not used.
    Run long jobs inside `tmux` so an SSH drop does not kill them.
 4. **Run the step** (commands per step in ROADMAP.md / PROGRESS.md), e.g.
    ```bash
@@ -47,7 +49,7 @@ uv run python scripts/make_gpu_env.py         # .env.gpu = HF_TOKEN only (never 
 ```bash
 uv run python scripts/hf_sync.py pull-run --repo <run-repo> --dir experiments/<run>
 # rename experiments/<run>/last-checkpoint to checkpoint-<N> (N from its trainer_state.json)
-uv run python scripts/train_grpo.py --config configs/grpo.yaml --resume
+uv run python scripts/train_grpo.py --config configs/grpo_from_sft.yaml --resume
 ```
 
 ## To check in GPU step 1 (could not be tested on the laptop)

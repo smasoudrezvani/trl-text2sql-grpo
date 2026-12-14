@@ -60,10 +60,37 @@ def test_db_path_layout(tmp_path):
     assert db_path("x", "test", test_dbs=tmp_path) == tmp_path / "x" / "x.sqlite"
 
 
-def test_dev_split_uses_the_dev_databases_and_cache(tmp_path):
+def test_dev_split_has_its_own_databases_and_cache(tmp_path):
+    # 5 of dev.zip's databases differ from the mini-dev copies, so dev must not read test's
     (tmp_path / "test__books.json").write_text(json.dumps({"plain": "TP", "notes": "TN"}))
-    assert schema_text("books", "dev", cache=tmp_path) == "TN"
-    assert db_path("x", "dev", test_dbs=tmp_path) == tmp_path / "x" / "x.sqlite"
+    (tmp_path / "dev__books.json").write_text(json.dumps({"plain": "DP", "notes": "DN"}))
+    assert schema_text("books", "dev", cache=tmp_path) == "DN"
+    assert schema_text("books", "test", cache=tmp_path) == "TN"
+    test_dbs, dev_dbs = tmp_path / "t", tmp_path / "d"
+    assert db_path("x", "dev", test_dbs=test_dbs, dev_dbs=dev_dbs) == dev_dbs / "x" / "x.sqlite"
+    assert db_path("x", "test", test_dbs=test_dbs, dev_dbs=dev_dbs) == test_dbs / "x" / "x.sqlite"
+
+
+def test_build_dev_schemas_writes_dev_entries(tmp_path):
+    import importlib.util
+    import sqlite3
+
+    spec = importlib.util.spec_from_file_location(
+        "build_datasets", Path(__file__).resolve().parents[1] / "scripts/build_datasets.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    folder = tmp_path / "dbs" / "books"
+    folder.mkdir(parents=True)
+    con = sqlite3.connect(folder / "books.sqlite")
+    con.execute("create table book (id integer primary key, title text)")
+    con.execute("insert into book values (1, 'Dune')")
+    con.commit()
+    con.close()
+    cache = tmp_path / "cache"
+    assert mod.build_dev_schemas(tmp_path / "dbs", cache) == 1
+    assert "book" in json.loads((cache / "dev__books.json").read_text(encoding="utf-8"))["plain"]
+    assert mod.build_dev_schemas(tmp_path / "dbs", cache) == 0  # existing entries are kept
 
 
 def test_filter_by_prompt_tokens_keeps_short_prompts():

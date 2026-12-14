@@ -47,7 +47,8 @@ EVAL="uv run python scripts/evaluate.py --backend vllm"
 # mini-dev copies, so dev needs its own databases; done in a later session).
 SKIP_DEV=${SKIP_DEV:-0}
 if [ "$SKIP_DEV" != 1 ]; then
-  stage S3_dev_dbs uv run python scripts/check_dev_dbs.py || { echo "STOP: dev databases differ (rerun with SKIP_DEV=1)"; exit 1; }
+  # (historical) check_dev_dbs.py was replaced 2026-12-14 by dev's own databases; see session4.sh
+  echo "session 3 is historical: run dev evaluations with session4.sh"; exit 1
   stage S3_base_dev $EVAL --run base_dev --dataset data/datasets/dev.jsonl
   if stage S3_pull_sft uv run python scripts/hf_sync.py pull-run --repo text2sql-grpo-sft-2026-12-02 --dir "$SFT"; then
     stage S3_sft_dev $EVAL --run sft_dev --dataset data/datasets/dev.jsonl --adapter "$SFT/final"

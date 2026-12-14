@@ -116,6 +116,11 @@ def main() -> None:
     grpo_dir = ROOT / "experiments/dryrun-grpo"
     run("scripts/train_grpo.py", "--config", "configs/dryrun_grpo.yaml")
     check((grpo_dir / "checkpoint-2").exists(), "GRPO checkpoint-2 saved")
+    grpo_adapter = json.loads((grpo_dir / "checkpoint-2" / "adapter_config.json").read_text())
+    check(
+        grpo_adapter["lora_dropout"] == 0.0,
+        f"GRPO from SFT uses LoRA dropout 0.0, not SFT's 0.05 (got {grpo_adapter['lora_dropout']})",
+    )
     steps_before = [g.step for g in read_rollouts(grpo_dir / "rollouts.jsonl")]
     check(
         steps_before == sorted(steps_before) and set(steps_before) == {0, 1},
