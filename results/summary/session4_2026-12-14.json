@@ -1,0 +1,174 @@
+{
+ "tag": "2026-12-14",
+ "temperature": "1.0",
+ "best_checkpoint": "experiments/2026-12-14-grpo-sft/checkpoint-25",
+ "note": "GRPO-from-SFT stopped at step 232/400 (host reboot); checkpoints 25..225 evaluated in session 4c",
+ "stages": {
+  "C0_pull_results": {
+   "exit": 0,
+   "seconds": 5,
+   "peak_gpu_mib": 2
+  },
+  "C0_pull_checkpoints": {
+   "exit": 0,
+   "seconds": 42,
+   "peak_gpu_mib": 2
+  },
+  "S4_val_25": {
+   "exit": 0,
+   "seconds": 164,
+   "peak_gpu_mib": 47531
+  },
+  "S4_val_50": {
+   "exit": 0,
+   "seconds": 76,
+   "peak_gpu_mib": 47531
+  },
+  "S4_val_75": {
+   "exit": 0,
+   "seconds": 75,
+   "peak_gpu_mib": 47587
+  },
+  "S4_val_100": {
+   "exit": 0,
+   "seconds": 76,
+   "peak_gpu_mib": 47555
+  },
+  "S4_val_125": {
+   "exit": 0,
+   "seconds": 76,
+   "peak_gpu_mib": 47555
+  },
+  "S4_val_150": {
+   "exit": 0,
+   "seconds": 77,
+   "peak_gpu_mib": 47531
+  },
+  "S4_val_175": {
+   "exit": 0,
+   "seconds": 76,
+   "peak_gpu_mib": 47531
+  },
+  "S4_val_200": {
+   "exit": 0,
+   "seconds": 76,
+   "peak_gpu_mib": 47587
+  },
+  "S4_val_225": {
+   "exit": 0,
+   "seconds": 76,
+   "peak_gpu_mib": 47555
+  },
+  "S5_grpo_sft_test": {
+   "exit": 0,
+   "seconds": 214,
+   "peak_gpu_mib": 47601
+  },
+  "S5_grpo_sft_dev": {
+   "exit": 0,
+   "seconds": 275,
+   "peak_gpu_mib": 47588
+  }
+ },
+ "base_dev": {
+  "n": 1534,
+  "ex_bird": 0.3598,
+  "ex_bird_ci95": [
+   0.337,
+   0.3833
+  ],
+  "ex_strict": 0.3175,
+  "status_counts": {
+   "correct": 552,
+   "runs_wrong": 581,
+   "error": 390,
+   "timeout": 7,
+   "unscorable": 1,
+   "not_select": 1,
+   "no_sql": 2
+  },
+  "truncated_this_call": 2
+ },
+ "sft_dev": {
+  "n": 1534,
+  "ex_bird": 0.528,
+  "ex_bird_ci95": [
+   0.5033,
+   0.5535
+  ],
+  "ex_strict": 0.47,
+  "status_counts": {
+   "correct": 810,
+   "runs_wrong": 577,
+   "error": 146,
+   "unscorable": 1
+  },
+  "truncated_this_call": 0
+ },
+ "grpo_base_dev": {
+  "n": 1534,
+  "ex_bird": 0.498,
+  "ex_bird_ci95": [
+   0.4733,
+   0.5228
+  ],
+  "ex_strict": 0.4368,
+  "status_counts": {
+   "correct": 764,
+   "runs_wrong": 563,
+   "error": 195,
+   "not_select": 7,
+   "no_sql": 2,
+   "timeout": 2,
+   "unscorable": 1
+  },
+  "truncated_this_call": 102
+ },
+ "grpo_sft_test": {
+  "n": 500,
+  "ex_bird": 0.036,
+  "ex_bird_ci95": [
+   0.02,
+   0.054
+  ],
+  "ex_strict": 0.032,
+  "status_counts": {
+   "runs_wrong": 391,
+   "correct": 18,
+   "error": 88,
+   "no_sql": 2,
+   "timeout": 1
+  },
+  "truncated_this_call": 2
+ },
+ "grpo_sft_dev": {
+  "n": 1534,
+  "ex_bird": 0.5463,
+  "ex_bird_ci95": [
+   0.5215,
+   0.5711
+  ],
+  "ex_strict": 0.4876,
+  "status_counts": {
+   "correct": 838,
+   "runs_wrong": 571,
+   "error": 123,
+   "unscorable": 2
+  },
+  "truncated_this_call": 0
+ },
+ "grpo_sft_checkpoints": {
+  "val200_ex_bird": {
+   "25": 0.66,
+   "50": 0.65,
+   "75": 0.65,
+   "100": 0.65,
+   "125": 0.655,
+   "150": 0.63,
+   "175": 0.615,
+   "200": 0.615,
+   "225": 0.655
+  },
+  "best_step": 25
+ }
+}

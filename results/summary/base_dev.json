@@ -1,0 +1,26 @@
+{
+ "n": 1534,
+ "ex_bird": 0.3598,
+ "ex_bird_ci95": [
+  0.337,
+  0.3833
+ ],
+ "ex_strict": 0.3175,
+ "status_counts": {
+  "correct": 552,
+  "runs_wrong": 581,
+  "error": 390,
+  "timeout": 7,
+  "unscorable": 1,
+  "not_select": 1,
+  "no_sql": 2
+ },
+ "run": "base_dev",
+ "model": "models/ministral3-3b-text",
+ "adapter": null,
+ "dataset": "data/datasets/dev.jsonl",
+ "backend": "vllm",
+ "max_new_tokens": 512,
+ "generation_seconds_this_call": 533.7,
+ "truncated_this_call": 2
+}
