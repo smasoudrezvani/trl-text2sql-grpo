@@ -187,6 +187,14 @@ prompt is used for every stage.
 - Library versions: TRL 1.19.0, vLLM 0.34.0, transformers 5, PEFT 0.22, PyTorch 2.14 (CUDA 13).
 - Hardware: one rented 48 GB GPU (RTX 6000 Ada) on vast.ai.
 
+### Failure examples
+
+Where the final model still goes wrong, with 13 real examples sorted by type: see
+[docs/failure_examples.md](docs/failure_examples.md). The short version: training mostly cut SQL
+**errors** (390 to 123 on BIRD dev), while answers that run but are wrong stayed at about 570.
+The main remaining problem is **schema linking** (using the wrong table or column), and some
+"wrong" answers are really problems in BIRD's gold SQL.
+
 ### Check it yourself
 
 Each evaluation saves one record per question, and each GRPO run saves its sampled attempts.
