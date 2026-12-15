@@ -113,9 +113,12 @@ def test_score_answer_statuses(db):
     assert ok.bird and ok.strict  # gold has no ORDER BY, so order does not matter
 
 
-def test_score_answer_refuses_broken_gold(db):
-    with pytest.raises(ValueError, match="gold failed"):
-        score_answer("r", 1, "toy", "test", block("SELECT 1"), "SELECT nope FROM users", db)
+def test_score_answer_broken_gold_is_unscorable_and_counts_as_wrong(db):
+    r = score_answer("r", 1, "toy", "test", block("SELECT 1"), "SELECT nope FROM users", db)
+    assert r.status == "unscorable" and not r.bird and not r.strict
+    assert r.error.startswith("gold:")
+    s = summarize([r, score_answer("r", 2, "toy", "test", block(GOLD), GOLD, db)])
+    assert s["n"] == 2 and s["ex_bird"] == 0.5  # stays in the denominator, like BIRD's script
 
 
 def test_summarize(db):

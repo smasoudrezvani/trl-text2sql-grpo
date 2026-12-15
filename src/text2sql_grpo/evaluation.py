@@ -6,6 +6,7 @@ read-only authorizer), with BIRD's 30 s limit, and reports both the BIRD and the
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -15,6 +16,8 @@ from text2sql_grpo.records import EvalRecord
 from text2sql_grpo.reward import GOLD_TIMEOUT_S, extract_sql, is_single_select
 from text2sql_grpo.scorer import compare, execute_sql
 from text2sql_grpo.stats import bootstrap_accuracy_ci
+
+logger = logging.getLogger(__name__)
 
 
 def score_answer(
@@ -40,14 +43,11 @@ def score_answer(
         timeout_s: Time limit for predicted and gold SQL.
 
     Returns:
-        The evaluation record.
-
-    Raises:
-        ValueError: If the gold SQL fails (a data problem, not a model error).
+        The evaluation record. If the gold SQL itself fails (e.g. BIRD dev question 701, whose
+        gold query does not finish in 10 minutes), the record has status ``unscorable`` and
+        counts as wrong but stays in the denominator, like BIRD's own evaluation script.
     """
     gold = execute_sql(db, gold_sql, timeout_s=timeout_s, max_rows=None)
-    if not gold.ok:
-        raise ValueError(f"gold failed for {split}:{qid} ({db_id}): {gold.error}")
     sql = extract_sql(raw_output) or ""
 
     def rec(
@@ -61,6 +61,11 @@ def score_answer(
             run, qid, db_id, split, raw_output, sql, status, error, bird, strict, round(seconds, 4)
         )
 
+    if not gold.ok:
+        logger.warning(
+            "gold failed for %s:%s (%s): %s -> unscorable", split, qid, db_id, gold.error
+        )
+        return rec("unscorable", f"gold: {gold.error}")
     if not sql:
         return rec("no_sql")
     if not is_single_select(sql):
