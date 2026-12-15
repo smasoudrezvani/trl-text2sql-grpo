@@ -259,6 +259,7 @@ uv run python scripts/evaluate.py --run grpo_sft_dev --dataset data/datasets/dev
 
 ### Credits and licences
 
+- Code in this repository: [Apache-2.0](LICENSE).
 - BIRD benchmark data and databases: [BIRD](https://bird-bench.github.io/), CC BY-SA 4.0. The
   databases are not included in this repository.
 - Model: Mistral AI, Ministral 3 3B Instruct, Apache-2.0.

@@ -3,6 +3,8 @@ name = "text2sql-grpo"
 version = "0.1.0"
 description = "SFT + GRPO for text-to-SQL with an execution-match reward on BIRD, using Ministral 3 and TRL"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [
     { name = "Masoud Rezvaninejad" }
 ]
