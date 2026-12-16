@@ -4,6 +4,8 @@ SFT + GRPO for text-to-SQL with an execution-match reward on [BIRD](https://bird
 using Ministral 3 (3B), LoRA and Hugging Face [TRL](https://github.com/huggingface/trl).
 One rented GPU, USD 11.61 in total (cost table under "How it works").
 
+**Project page (plain-language summary with worked examples):** https://trl-text2sql-grpo-site.vercel.app/
+
 ---
 
 ## Part 1: the short version
