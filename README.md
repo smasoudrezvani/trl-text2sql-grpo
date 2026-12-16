@@ -374,6 +374,24 @@ uv run python scripts/evaluate.py --run grpo_sft_dev --dataset data/datasets/dev
 - Time limits are in seconds, so scores can depend slightly on the machine (see dev:518).
 - Training data is BIRD-style only, which is the most likely reason the models do worse on the
   differently written revised Mini-Dev.
+- Whether an answer was cut off at 512 tokens is counted per run but not saved per answer, so
+  per-question cut-off checks use answers that end inside an unclosed SQL block instead.
+- Only the BIRD dev records are published; the Mini-Dev and validation records and the GRPO
+  training attempts are not (yet), so some commands above need files that are not public.
+
+### Future work
+
+Not run, because the budget and this project's scope end here:
+- A second (and third) seed for SFT and GRPO from SFT, to see whether the +1.8 repeats.
+- A reward that also checks row order and duplicates (the strict rule), and a length or format
+  penalty against multi-draft answers; then compare GRPO from base again.
+- GRPO from base for as long as it keeps improving on validation, so the two starting points are
+  compared at similar training length.
+- Training data in more than one annotation style (for example some Mini-Dev-like questions from
+  other databases), to test the style-shift explanation directly.
+- Time limits counted in SQLite steps instead of seconds, so scores do not depend on the machine;
+  save a per-answer cut-off flag.
+- A TRL example built from this recipe (see the planned issue on huggingface/trl).
 
 ### Credits and licences
 
