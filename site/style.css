@@ -57,15 +57,25 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--acc); outline-o
 }
 .topbar .home { color: var(--soft); text-decoration: none; font-weight: 600; }
 #theme {
-  font: 600 14px/1 "Source Sans 3", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   color: var(--ink);
   background: transparent;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 7px 12px;
+  border-radius: 8px;
   cursor: pointer;
 }
 #theme:hover { border-color: var(--soft); }
+#theme svg { width: 18px; height: 18px; }
+#theme .moon { fill: currentColor; }
+#theme .sun { fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#theme .sun g { fill: none; }
+[data-theme="light"] #theme .moon,
+:root:not([data-theme="light"]) #theme .sun { display: none; }
 
 .banner {
   padding: 64px 24px 40px;
@@ -99,6 +109,7 @@ nav {
 nav b { display: block; margin-bottom: 8px; }
 nav a { display: block; color: var(--soft); text-decoration: none; padding: 2px 0; }
 nav a:hover { color: var(--ink); }
+nav a.active { color: var(--ink); font-weight: 600; }
 
 h2 { font-size: 26px; line-height: 1.25; margin: 1.8em 0 0.5em; }
 main > h2:first-child { margin-top: 0; }

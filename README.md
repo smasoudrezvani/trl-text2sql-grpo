@@ -2,7 +2,7 @@
 
 SFT + GRPO for text-to-SQL with an execution-match reward on [BIRD](https://bird-bench.github.io/),
 using Ministral 3 (3B), LoRA and Hugging Face [TRL](https://github.com/huggingface/trl).
-One rented GPU, USD 11.61 in total (cost table under "How it works").
+Trained on one rented GPU.
 
 **Project page (plain-language summary with worked examples):** https://trl-text2sql-grpo-site.vercel.app/
 
@@ -264,16 +264,7 @@ prompt is used for every stage.
 - Library versions: TRL 1.19.0, vLLM 0.34.0, transformers 5, PEFT 0.22, PyTorch 2.14 (CUDA 13).
 - Hardware: one rented 48 GB GPU (RTX 6000 Ada) on vast.ai.
 
-**Cost** (vast.ai bills, USD; from the project log):
-
-| Session | What | Hours | USD |
-|---|---|---|---|
-| 1 | smoke test (RTX A6000) | 2.9 | 1.46 |
-| 2 | base evaluation, SFT, SFT evaluation | 2.2 | 1.38 |
-| 3 | GRPO from base + evaluations | 5.0 | 3.51 |
-| 4, 4b | BIRD dev evaluations, GRPO from SFT (host restarted twice) | 5.2 | 2.97 |
-| 4c | checkpoint selection + final evaluations | 1.4 | 2.29 |
-| | **total** | 16.7 | **11.61** |
+**GPU time:** about 17 hours in total across five sessions (smoke test, SFT, two GRPO runs, evaluations).
 
 ### Failure examples
 

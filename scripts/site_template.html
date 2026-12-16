@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="LoRA SFT, then GRPO with an execution reward, on Ministral 3 3B and the BIRD text-to-SQL benchmark. Base {base}% to {grpo_sft}% on unseen databases, one GPU, USD {cost}.">
+<meta name="description" content="LoRA SFT, then GRPO with an execution reward, on Ministral 3 3B and the BIRD text-to-SQL benchmark. Base {base}% to {grpo_sft}% execution accuracy on databases not seen in training.">
 <meta property="og:title" content="{title}">
-<meta property="og:description" content="Base {base}% to {grpo_sft}% execution accuracy on BIRD dev, one rented GPU, USD {cost}.">
+<meta property="og:description" content="Base {base}% to {grpo_sft}% execution accuracy on BIRD dev, on databases not seen in training.">
 <script>
   (function () {{
     var t = null;
@@ -22,13 +22,16 @@
 <body>
 <div class="topbar">
   <a class="home" href="{repo}">trl-text2sql-grpo</a>
-  <button id="theme" type="button" aria-label="Switch between dark and light mode">Light mode</button>
+  <button id="theme" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"/></g></svg>
+  </button>
 </div>
 
 <header class="banner">
   <h1>{title}</h1>
   <p class="sub">LoRA fine-tuning, then GRPO with a reward that runs the SQL, on Ministral 3 3B and the
-  BIRD benchmark. One rented GPU, USD {cost}.</p>
+  BIRD benchmark, trained on one GPU.</p>
   <p class="authors">Masoud Rezvani<br>December 2026 &nbsp; <a href="{repo}">Code</a> &nbsp;
   <a href="{data}">Per-question results</a> &nbsp; <a href="{bird}">BIRD benchmark</a></p>
 </header>
@@ -121,8 +124,9 @@ from the saved results by <code>scripts/build_site.py</code>.</div>
     var b = document.getElementById("theme");
     function label() {{
       var dark = document.documentElement.getAttribute("data-theme") !== "light";
-      b.textContent = dark ? "Light mode" : "Dark mode";
-      b.setAttribute("aria-pressed", dark ? "false" : "true");
+      var text = dark ? "Switch to light mode" : "Switch to dark mode";
+      b.setAttribute("aria-label", text);
+      b.setAttribute("title", text);
     }}
     b.addEventListener("click", function () {{
       var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
@@ -131,6 +135,21 @@ from the saved results by <code>scripts/build_site.py</code>.</div>
       label();
     }});
     label();
+
+    var links = document.querySelectorAll("nav a[href^='#']");
+    var map = {{}};
+    links.forEach(function (a) {{ map[a.getAttribute("href").slice(1)] = a; }});
+    var heads = Array.prototype.filter.call(document.querySelectorAll("main h2[id]"), function (h) {{ return map[h.id]; }});
+    function spy() {{
+      var current = heads[0];
+      heads.forEach(function (h) {{ if (h.getBoundingClientRect().top < window.innerHeight * 0.3) current = h; }});
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = heads[heads.length - 1];
+      links.forEach(function (a) {{ a.classList.remove("active"); a.removeAttribute("aria-current"); }});
+      if (current) {{ map[current.id].classList.add("active"); map[current.id].setAttribute("aria-current", "true"); }}
+    }}
+    window.addEventListener("scroll", spy, {{ passive: true }});
+    window.addEventListener("resize", spy);
+    spy();
   }})();
 </script>
 </body>

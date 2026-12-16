@@ -50,7 +50,7 @@ RUNS = [
 ]
 GOOD_QID, BAD_QID = 717, 936  # the two worked examples (chosen 2026-12-16)
 # Facts from the training runs, not from results/raw (see README "How it works" and "Cost").
-N_SFT, N_GRPO, COST_USD = "2,412", "2,352", "11.61"
+N_SFT, N_GRPO = "2,412", "2,352"
 
 Record = dict[str, object]
 
@@ -184,7 +184,6 @@ def main() -> None:
         n_q=f"{n_q:,}",
         n_sft=N_SFT,
         n_grpo=N_GRPO,
-        cost=COST_USD,
         repo=REPO,
         data=DATA,
         bird=BIRD,
