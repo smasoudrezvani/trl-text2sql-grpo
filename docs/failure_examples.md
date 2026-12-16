@@ -47,18 +47,21 @@ wrong thing.
 uv run python scripts/check_robustness.py --a base_dev --b grpo_sft_dev   # the table above
 ```
 
-The final model's mistakes in more detail (the "runs, wrong" types are sorted automatically by
-comparing the two results):
+The final model's mistakes in more detail. The "runs, wrong" types are sorted automatically by
+comparing the two results with `uv run python scripts/classify_wrong.py --run grpo_sft_dev`
+(rules in order, first match wins: result too large or not re-runnable; empty result; different
+number of columns; different number of distinct rows; otherwise same shape). Other rules give
+somewhat different counts; treat them as rough sizes.
 
 | Type | Count | What it means |
 |---|---|---|
 | Error: no such column | 96 | Uses a column that does not exist, or puts it on the wrong table |
-| Error: syntax and other | 27 | Bad quoting, functions from another SQL dialect, aggregates in the wrong place |
+| Error: syntax and other | 27 | Bad quoting, functions from another SQL dialect, aggregates in the wrong place (3 are "ambiguous column name", which is really schema linking) |
 | Runs, wrong: same shape, wrong values | 299 | Right number of rows and columns, wrong numbers or names (wrong filter, formula or table) |
-| Runs, wrong: wrong number of rows | 104 | Missing or extra rows (wrong join, missing `DISTINCT`, missing filter) |
-| Runs, wrong: empty result | 84 | Returns nothing (a filter value that does not match the data) |
-| Runs, wrong: different columns | 65 | Returns more or fewer columns than the gold SQL |
-| Runs, wrong: other | 19 | Results too large to compare in this quick check |
+| Runs, wrong: wrong number of rows | 119 | Missing or extra rows (wrong join, missing `DISTINCT`, missing filter) |
+| Runs, wrong: empty result | 85 | Returns nothing (a filter value that does not match the data) |
+| Runs, wrong: different columns | 67 | Returns more or fewer columns than the gold SQL |
+| Runs, wrong: too large | 1 | More than 200,000 rows, too large to compare here |
 
 Below are 13 examples, in three groups: the SQL does not run (A), it runs but is wrong (B), and
 it is marked wrong although it is arguably right (C).
@@ -74,7 +77,7 @@ it is marked wrong although it is arguably right (C).
 The model joins `races`, `results` and `drivers` correctly, but writes `T2.year`, where `T2` is
 `results`. The year is stored in `races`. SQLite: `no such column: T2.year`.
 
-This is the most common error (96 cases). The model knows a column called `year` exists, but
+This is the most common SQL error (96 cases). The model knows a column called `year` exists, but
 attaches it to the wrong table alias. Matching question words to the right table and column is
 called **schema linking**, and it is the hardest part of text-to-SQL on large schemas.
 
@@ -134,7 +137,7 @@ uv run python scripts/show_case.py dev:1042 --run grpo_sft_dev
 
 The right path is district -> account -> transaction. The model skips the `account` table and
 joins `district.district_id = trans.account_id`: two ids that have nothing to do with each other.
-It returns more than 5,000 rows instead of 77. **The base model got this right.**
+It returns 11,057 rows instead of 77. **The base model got this right.**
 
 ```bash
 uv run python scripts/show_case.py dev:151 --run grpo_sft_dev --vs base_dev
@@ -172,15 +175,18 @@ uv run python scripts/show_case.py dev:1242 --run grpo_sft_dev
 The data stores `'='` with no spaces. The model copies the hint exactly (`' = '`), so nothing
 matches and the result is empty. **The base model ignored the spaces and got it right.**
 
-dev:453 is the same pattern: the hint spells the card name with a backtick
+dev:453 has a similar wrong hint: it spells the card name with a backtick
 (`` 'Ancestor`s Chosen' ``), the data uses a normal apostrophe, and the model copies the hint.
+But here **every** model copies it, the base model included, so this one does not come from
+training.
 
-These are partly the benchmark's fault (the hint is wrong), but they also show that training
-taught the model to trust BIRD's hints word for word.
+Both are partly the benchmark's fault (the hint is wrong). dev:275 suggests that SFT may have
+taught the model to trust BIRD's hints word for word (base and GRPO from base are right, both
+SFT-based models copy the hint), but that rests on one example.
 
 ```bash
 uv run python scripts/show_case.py dev:275 --run grpo_sft_dev --vs base_dev
-uv run python scripts/show_case.py dev:453 --run grpo_sft_dev
+uv run python scripts/show_case.py dev:453 --run grpo_sft_dev --vs base_dev
 ```
 
 ---

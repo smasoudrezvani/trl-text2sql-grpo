@@ -2,7 +2,7 @@
 
 SFT + GRPO for text-to-SQL with an execution-match reward on [BIRD](https://bird-bench.github.io/),
 using Ministral 3 (3B), LoRA and Hugging Face [TRL](https://github.com/huggingface/trl).
-One rented GPU, USD 11.61 in total.
+One rented GPU, USD 11.61 in total (cost table under "How it works").
 
 ---
 
@@ -31,8 +31,9 @@ trains a small add-on to the model instead of all its weights, so it fits on one
    is wrong, 0 if it does not run. The model is then pushed towards the attempts that scored
    better than the rest of their group. Simply put: practice with an automatic grader.
 
-Every model is tested on databases it **never saw in training**, so a good score means it learned
-something general, not facts about one database.
+Every model is tested on databases it **never saw in training**, so a good score cannot come from
+memorising facts about one database. (It can still come from learning BIRD's style of question;
+see lesson 3.)
 
 ### Results
 
@@ -49,13 +50,17 @@ databases):
 ### Three lessons
 
 1. **SFT did most of the work** (+16.8 points). **GRPO on top of SFT added +1.8 points.** That gain
-   is small. A paired significance test (McNemar, p = 0.008) says this GRPO model really is
-   better than this SFT model on BIRD dev. It does not say GRPO would add 1.8 points again:
+   is small. A paired significance test (McNemar, p = 0.008) says the difference between this
+   GRPO model and this SFT model on BIRD dev is unlikely to come from the choice of test
+   questions alone, though one database carries much of it. It does not say GRPO would add 1.8
+   points again:
    I trained once (one seed), and the chosen checkpoint is after only 25 GRPO steps. See
    [What this does and does not show](#what-this-does-and-does-not-show).
 2. **GRPO alone also helps a lot (+13.8), but its answers got much longer.** The reward only
-   reads the last SQL block in an answer, and the model started writing several drafts in one
-   answer. Answers grew 2-3 times longer and about 1 in 5 hit the length limit. In the run that
+   reads the last complete SQL block in an answer, and the model started writing several drafts
+   in one answer. Its test answers were about twice as long as the base model's, and many hit
+   the 512-token limit: about 1 in 5 on Mini-Dev (102 of 500), 1 in 15 on BIRD dev (102 of
+   1,534). In the run that
    started GRPO from the SFT model this did not happen (2 of 500 test answers cut off).
 3. **Training on one style of question can hurt on another.** On a revised BIRD test set
    (Mini-Dev) with mostly new, longer questions ("round to two decimals", more modern SQL), the
@@ -81,22 +86,24 @@ Accuracy = share of questions where the model's SQL returns the same result as t
 | Model | BIRD dev (1,534 q) | Validation (200 q) | Mini-Dev, revised (500 q) |
 |---|---|---|---|
 | Base (Ministral 3 3B Instruct) | 36.0% [33.7, 38.3] | 43.0% | 9.0% [6.6, 11.6] |
-| SFT | 52.8% [50.3, 55.4] | 64.5% | 3.8% [2.2, 5.6] |
+| SFT | 52.8% [50.3, 55.3] | 64.5% | 3.8% [2.2, 5.6] |
 | GRPO from base (step 296) | 49.8% [47.3, 52.3] | 64.5% | 7.4% [5.2, 9.8] |
 | **GRPO from SFT (step 25)** | **54.6% [52.2, 57.1]** | **66.0%** | 3.6% [2.0, 5.4] |
 
 - **BIRD dev**: the official BIRD development set, on its own 11 databases. This is the main
   held-out result: none of these databases is used in training.
 - **Validation**: 200 questions from 7 BIRD *train* databases that I held out from training. Used
-  only to pick the best checkpoint.
+  only to pick the best checkpoint, so the GRPO rows show the best of 9 or 12 checkpoints on this
+  same set and are a little optimistic.
 - **Mini-Dev, revised**: the 500-question BIRD Mini-Dev in the revised release I downloaded
   ("Mini-Dev 1024", annotations modified), on the same 11 databases as BIRD dev. Most questions
-  are new (13 of 500 are word-for-word BIRD dev questions), and 5 of the 11 database files differ
+  are new (13 of 500 are word-for-word BIRD dev questions, and 29 have the same gold SQL as a
+  BIRD dev question), and 5 of the 11 database files differ
   from BIRD dev's copies. Treated as an out-of-distribution check. Because the two test sets
   share databases and some questions, they are not two independent confirmations.
 
 Under a **strict** rule (duplicate rows count, and row order counts when the gold SQL has an
-outer `ORDER BY`), BIRD dev accuracy is 31.8 / 47.0 / 43.7 / 48.8% for the four models in the
+outer `ORDER BY`), BIRD dev accuracy is 31.7 / 47.0 / 43.7 / 48.8% for the four models in the
 table's order; the ranking is the same.
 
 **Paired tests** (same questions, two models; exact McNemar test; paired bootstrap CI of the
@@ -110,18 +117,20 @@ difference):
 | GRPO from SFT vs GRPO from base | BIRD dev | +4.8 [+2.5, +7.1] | 129 / 203 | < 0.001 |
 | GRPO from base vs SFT | BIRD dev | -3.0 [-5.3, -0.6] | 195 / 149 | 0.015 |
 | GRPO from SFT vs SFT | Validation | +1.5 [-0.5, +4.0] | 1 / 4 | 0.38 |
-| SFT vs base | Mini-Dev | -5.2 | 40 / 14 | < 0.001 |
+| SFT vs base | Mini-Dev | -5.2 [-8.2, -2.4] | 40 / 14 | < 0.001 |
 | GRPO from SFT vs base | Mini-Dev | -5.4 [-8.4, -2.4] | 41 / 14 | < 0.001 |
 | GRPO from base vs base | Mini-Dev | -1.6 [-4.6, +1.2] | 31 / 23 | 0.34 |
-| GRPO from SFT vs SFT | Mini-Dev | -0.2 | 7 / 6 | 1.0 |
+| GRPO from SFT vs SFT | Mini-Dev | -0.2 [-1.6, +1.2] | 7 / 6 | 1.0 |
 
-The checkpoint was chosen on the validation set, so BIRD dev and Mini-Dev are untouched by that
-choice.
+Only the row "GRPO from SFT vs SFT, BIRD dev" was planned before the run; the others are
+exploratory. The checkpoint was chosen on the validation set, so BIRD dev and Mini-Dev are
+untouched by that choice. Mini-Dev is not a fully untouched set, though: I looked at its
+results during the project, and they led me to add BIRD dev and the GRPO-from-SFT run.
 
 ### What this does and does not show
 
 The main comparison, GRPO from SFT vs SFT on BIRD dev, was planned and its result predicted
-before the run ("+0 to 4 points"). I checked how robust the +1.8 is
+before the run (written on 2026-12-14: "+0 to 4 points"). I checked how robust the +1.8 is
 (`uv run python scripts/check_robustness.py --a sft_dev --b grpo_sft_dev`):
 
 | Check | Difference | p |
@@ -136,7 +145,8 @@ One database carries much of the gain: toxicology gives 10 of the 28 extra corre
 without it the gain is +1.3 (p = 0.08).
 
 What it shows: **this** GRPO model answers more BIRD dev questions correctly than **this** SFT
-model, and that is not an accident of which questions are in BIRD dev.
+model, and the difference is unlikely to come from question sampling alone (p = 0.008), though
+it leans on one database.
 
 What it does not show:
 - That GRPO would add about 1.8 points again. I trained once (one seed). The p-value covers the
@@ -150,22 +160,25 @@ What it does not show:
 
 ### What happened, step by step
 
-**SFT.** One epoch of LoRA on 2,412 questions (41 minutes on one RTX 6000 Ada). Loss only on the
+**SFT.** One epoch of LoRA on 2,412 questions (39 minutes on one RTX 6000 Ada). Loss only on the
 SQL answer. It helps a lot on BIRD-style questions (+16.8 on dev, +21.5 on validation) and hurts
 on the revised Mini-Dev (-5.2).
 
 **GRPO from the base model.** 296 steps in 3.5 hours (4 attempts per question, 4 questions per
 step). Validation accuracy rose from 43.0% to 64.5% and was still rising when the time limit
 stopped training. But the answers drifted in length: about 90 tokens on average for the first
-150 steps, then 226-327 tokens around steps 151-250, with up to 45% of training answers hitting
-the 512-token limit. A likely cause is a weakness in the reward: the reward function takes the
-**last complete** SQL block, so an answer with several drafts can still score even when it is
-cut off.
-In training steps 200-249, 64% of answers had more than one SQL block. On Mini-Dev, 102 of 500
-answers were cut off (base: 20; SFT: 1). Cut-offs are not the main reason for its Mini-Dev
-score, though: the base model solved only 4 of the questions whose GRPO answer was cut off, and
-on the questions that were not cut off GRPO-from-base still scores a little below base (8.4% vs
-9.8%).
+150 steps, then 226-327 tokens around steps 151-250; averaged over 25 steps, up to 45% of
+training answers hit the 512-token limit (81% at the worst single step). By steps 276-296 the
+length fell back to about 160 tokens. A possible cause is that the reward only partly penalises
+cut-off answers: it takes the **last complete** SQL block, so an answer with several drafts can
+still score even when it is cut off. In the saved attempts of steps 200-249 (80 answers),
+cut-off answers averaged reward 0.35 against 0.80 for complete ones, and 64% of answers had
+more than one SQL block. I did not run an experiment that tests this cause.
+On Mini-Dev, 102 of 500 answers were cut off (base: 20; SFT: 1); 81 of them end inside an
+unclosed SQL block. Cut-offs are not the main reason for its Mini-Dev score, though: the base
+model solved only 4 of those 81 questions, and on the other 419 questions GRPO-from-base still
+scores a little below base (8.4% vs 9.8%). (The cut-off flag is not saved per answer, so the
+check uses the 81 unclosed answers, not all 102.)
 
 **GRPO from SFT.** Same settings, starting from the SFT adapter. No length drift: in the saved
 training attempts (steps 0-220) answers stay at about 180-200 characters and none has more than
@@ -174,7 +187,7 @@ at steps 200-249. On Mini-Dev, 2 of 500 answers were cut off. The best checkpoin
 the first one saved (step 25, 66.0%, 132 of 200); later checkpoints scored between 61.5% and
 65.5%, and steps 125 and 225 were only one question behind. So the chosen model is SFT plus a
 short GRPO run (25 steps, 100 training questions, 4 attempts each), and its gain on BIRD dev is
-small but clear. Training was stopped at step 232 of 400 by a host restart; under the
+small but clear. Training was stopped at step 232 of 400 by a host restart (last saved checkpoint: step 225); under the
 project's budget rules the saved checkpoints were evaluated without retraining.
 
 **Why the revised Mini-Dev goes the other way (my best explanation).** Its questions are mostly
@@ -191,22 +204,31 @@ new questions, written in a different style from BIRD train and BIRD dev:
 Question length alone does not seem to explain it. At the same length (15-40 words) training
 helps a lot on BIRD dev, and on Mini-Dev it points the other way (127 questions: base 11.0%,
 SFT 4.7%, SFT then GRPO 6.3%), though that subset is too small to be sure (p = 0.12 and 0.26).
-Typical new errors of the trained models are BIRD-train habits: the usual
-`CAST(SUM(...)) * 100 / COUNT(...)` percentage without the `ROUND` the question asks for (q178,
-q340), an `INNER JOIN` where "does not exist" is needed, which counts rows twice (q475, q387),
-and a missing bracket around `A OR B` (q56). The trained models win where the revised gold SQL
-happens to be BIRD-style (q298, q473).
+Typical questions that the base model gets right and the trained models get wrong show
+BIRD-train habits: the usual `CAST(SUM(...)) * 100 / COUNT(...)` percentage without the `ROUND`
+the question asks for (q340: 2.463 instead of 2.46); an `INNER JOIN` where the question needs
+"does not exist", which either finds nothing (q475: 0 rows) or counts rows twice (q387, which
+also drops the age filter); and a missing bracket around `A OR B` (q56). Some losses mix several
+mistakes: in q178 the percentage also counts rows twice through a join, so adding `ROUND` alone
+would not fix it. Wins exist too: the final model beats the base model on 14 Mini-Dev questions,
+for example q298 and q473, where SFT alone was still wrong.
 
 ### How it works
 
 **Data and splits.**
 - Training questions: [birdsql/bird23-train-filtered](https://huggingface.co/datasets/birdsql/bird23-train-filtered)
-  (6,601 questions, 69 databases), minus questions whose gold SQL returns nothing or runs for
-  more than 5 seconds.
+  (6,601 questions, 69 databases). Filters: the 6 databases over 2 GB are dropped; questions
+  whose gold SQL fails, returns nothing or runs for more than 5 seconds are dropped; questions
+  whose gold is a trivial single value (0, 1, NULL or an empty string) are dropped from GRPO and
+  validation; and SFT and GRPO questions with prompts over 10,000 tokens are dropped. This leaves
+  5,409 questions on 61 databases. Details in `splits/summary.json` and
+  `src/text2sql_grpo/splits.py`.
 - 7 training databases are held out for validation (645 questions, 200 used).
 - The rest is split 50/50 by question with a fixed seed: 2,412 questions for SFT, 2,352 for
   GRPO. The two halves use the same 54 databases but never share a question; 27 GRPO questions
   are rewordings of an SFT question with the same gold SQL (BIRD train has near-duplicates).
+- GRPO training also skips prompts over 4,000 tokens (to fit memory and time), so it drew from
+  1,730 of the 2,352 GRPO questions; GRPO from base saw at most 296 x 4 = 1,184 of them.
 - The test databases (BIRD dev, Mini-Dev) do not appear in training, and no test question
   appears in training. `uv run python scripts/check_splits.py` checks this (database names,
   question ids, question texts, gold SQL).
@@ -240,11 +262,22 @@ prompt is used for every stage.
 - Library versions: TRL 1.19.0, vLLM 0.34.0, transformers 5, PEFT 0.22, PyTorch 2.14 (CUDA 13).
 - Hardware: one rented 48 GB GPU (RTX 6000 Ada) on vast.ai.
 
+**Cost** (vast.ai bills, USD; from the project log):
+
+| Session | What | Hours | USD |
+|---|---|---|---|
+| 1 | smoke test (RTX A6000) | 2.9 | 1.46 |
+| 2 | base evaluation, SFT, SFT evaluation | 2.2 | 1.38 |
+| 3 | GRPO from base + evaluations | 5.0 | 3.51 |
+| 4, 4b | BIRD dev evaluations, GRPO from SFT (host restarted twice) | 5.2 | 2.97 |
+| 4c | checkpoint selection + final evaluations | 1.4 | 2.29 |
+| | **total** | 16.7 | **11.61** |
+
 ### Failure examples
 
 Where the final model still goes wrong, with 13 real examples sorted by type: see
 [docs/failure_examples.md](docs/failure_examples.md). The short version: SQL **errors** fell from
-390 to 123 on BIRD dev, while the number of answers that run but are wrong stayed at about 570.
+390 to 123 on BIRD dev, while the number of answers that run but are wrong went from 581 to 571.
 That flat total hides movement both ways: 213 answers that ran but were wrong became correct,
 and 179 errors became answers that run but are wrong. The main remaining problem is **schema
 linking** (using the wrong table or column), and some "wrong" answers are really problems in
@@ -263,7 +296,7 @@ in this repository.
 
 ```bash
 # One question in full: question, gold SQL and its result, each model's SQL and result, score
-uv run python scripts/show_case.py dev:855 --run sft_dev --vs grpo_sft_dev
+uv run python scripts/show_case.py dev:196 --run sft_dev --vs grpo_sft_dev
 
 # Every question that changed between two runs, plus the paired test
 uv run python scripts/show_flips.py --a sft_dev --b grpo_sft_dev
@@ -273,6 +306,7 @@ uv run python scripts/show_flips.py --a sft_dev --b grpo_sft_dev
 uv run python scripts/check_robustness.py --a sft_dev --b grpo_sft_dev
 
 # One GRPO training prompt: every sampled attempt, its result and its reward
+# (needs the training attempts, which are not published yet)
 uv run python scripts/show_rollouts.py --run 2026-12-13-grpo-base --step 200 --prompt 2
 uv run python scripts/show_rollouts.py --run 2026-12-14-grpo-sft --step 200 --prompt 0
 ```
@@ -284,14 +318,23 @@ the prompt is only wasted; a wrong gold query teaches the wrong thing only when 
 (for example, one attempt that happens to return the id would be pushed up).
 
 Good places to start:
-- GRPO from SFT fixed `dev:855`, `dev:196`, `dev:717`, and broke `dev:877`, `dev:1163`.
-- Mini-Dev, trained models missing `ROUND`: `178`; join instead of "does not exist": `475`.
-- A case **against** my explanation: Mini-Dev `166` is scored correct, but the SQL compares goals
-  per match instead of average goals per team. It got the right rows by luck.
+- GRPO from SFT fixed `dev:196` and `dev:717` (correct under both rules), and broke `dev:877`
+  and `dev:1163`.
+- A "fix" that is only a scoring artefact: `dev:855` counts as correct under BIRD's set rule but
+  not under strict. It returns the circuit's URL 19 times, while SFT's race URLs arguably fit
+  the question better.
+- Mini-Dev (needs the Mini-Dev records, which are not published): missing `ROUND` in `340`; join
+  instead of "does not exist" in `475`.
+- Cases **against** my style-shift explanation: the final model beats the base model on 14
+  Mini-Dev questions, e.g. `473`, whose gold SQL is not written in BIRD-train style; and on
+  same-length Mini-Dev questions GRPO from base scores exactly like base (11.0%).
+- A scorer-leniency case: Mini-Dev `166` is scored correct, but the SQL lists leagues with any
+  home win instead of comparing average goals; the set of rows matches by luck.
 
 ```bash
-uv run python scripts/show_case.py 178 --run base_test --vs grpo_sft_test
-uv run python scripts/show_case.py 166 --run base_test --vs grpo_sft_test
+uv run python scripts/show_case.py dev:855 --run sft_dev --vs grpo_sft_dev
+uv run python scripts/show_case.py 340 --run base_test --vs grpo_sft_test
+uv run python scripts/show_case.py 473 --run base_test --vs grpo_sft_test
 ```
 
 ### Reproduce
@@ -326,7 +369,7 @@ uv run python scripts/evaluate.py --run grpo_sft_dev --dataset data/datasets/dev
   it stopped.
 - GRPO from SFT was stopped at step 232 of 400 by a host restart and not rerun.
 - The reward uses BIRD's set rule, so GRPO was never rewarded for row order or duplicate rows.
-- The reward's "last SQL block" rule lets several drafts in one answer still score; a length or
+- The reward's "last complete SQL block" rule lets several drafts in one answer still score; a length or
   format penalty would close that gap.
 - Time limits are in seconds, so scores can depend slightly on the machine (see dev:518).
 - Training data is BIRD-style only, which is the most likely reason the models do worse on the
