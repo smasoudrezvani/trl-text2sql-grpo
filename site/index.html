@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teaching a small model to write SQL with reinforcement learning</title>
+<meta name="description" content="LoRA SFT, then GRPO with an execution reward, on Ministral 3 3B and the BIRD text-to-SQL benchmark. Base 36.0% to 54.6% on unseen databases, one GPU, USD 11.61.">
+<meta property="og:title" content="Teaching a small model to write SQL with reinforcement learning">
+<meta property="og:description" content="Base 36.0% to 54.6% execution accuracy on BIRD dev, one rented GPU, USD 11.61.">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="home" href="https://github.com/smasoudrezvani/trl-text2sql-grpo">trl-text2sql-grpo</a>
+  <button id="theme" type="button" aria-label="Switch between dark and light mode">Light mode</button>
+</div>
+
+<header class="banner">
+  <h1>Teaching a small model to write SQL with reinforcement learning</h1>
+  <p class="sub">LoRA fine-tuning, then GRPO with a reward that runs the SQL, on Ministral 3 3B and the
+  BIRD benchmark. One rented GPU, USD 11.61.</p>
+  <p class="authors">Masoud Rezvani<br>December 2026 &nbsp; <a href="https://github.com/smasoudrezvani/trl-text2sql-grpo">Code</a> &nbsp;
+  <a href="https://huggingface.co/datasets/smasoudrezvani/trl-text2sql-grpo-bird-dev-results">Per-question results</a> &nbsp; <a href="https://bird-bench.github.io/">BIRD benchmark</a></p>
+</header>
+
+<div class="layout">
+<nav aria-label="Contents"><b>Contents</b>
+  <a href="#idea">The idea</a><a href="#how">How it was trained</a><a href="#results">Results</a>
+  <a href="#examples">Two examples</a><a href="#limits">Limits</a><a href="#links">Links and credit</a>
+</nav>
+<main>
+
+<h2 id="idea">The idea</h2>
+<p>Text-to-SQL means a language model reads a question in plain English and writes the SQL query
+that answers it. The answer can be checked without a human: run the model's query and the correct
+query on the same database, and compare the rows. This check is called <em>execution match</em>.</p>
+<p>That check becomes the reward for reinforcement learning. For each question the model writes
+four attempts. An attempt that returns the right rows gets reward 1, one that runs but returns the
+wrong rows gets 0.1, and one that does not run gets 0. GRPO (Group Relative Policy Optimization)
+then pushes the model towards the attempts that scored better than the rest of their group.</p>
+
+<h2 id="how">How it was trained</h2>
+<div class="note">First a short supervised fine-tuning (SFT) on 2,412 worked examples, then GRPO on
+2,352 other questions, both with LoRA on one rented 48 GB GPU, using Hugging Face
+<a href="https://github.com/huggingface/trl">TRL</a> and vLLM. Every model is tested on BIRD dev: 1,534 questions on 11 databases
+that never appear in training.</div>
+
+<h2 id="results">Results</h2>
+<figure><svg class="chart" viewBox="0 0 680 180" width="100%" role="img" aria-label="Execution accuracy on BIRD dev for four models"><line class="grid" x1="130.0" x2="130.0" y1="6" y2="156"/><text class="axis" x="130.0" y="172" text-anchor="middle">0%</text><line class="grid" x1="292.0" x2="292.0" y1="6" y2="156"/><text class="axis" x="292.0" y="172" text-anchor="middle">20%</text><line class="grid" x1="454.0" x2="454.0" y1="6" y2="156"/><text class="axis" x="454.0" y="172" text-anchor="middle">40%</text><line class="grid" x1="616.0" x2="616.0" y1="6" y2="156"/><text class="axis" x="616.0" y="172" text-anchor="middle">60%</text><text class="lab" x="120" y="25" text-anchor="end">Base model</text><rect class="bar" x="130" y="13" width="291.5" height="17"/><line class="ci" x1="403.0" x2="440.5" y1="21.5" y2="21.5"/><line class="ci" x1="403.0" x2="403.0" y1="17" y2="26"/><line class="ci" x1="440.5" x2="440.5" y1="17" y2="26"/><text class="val" x="446.5" y="25.5">36.0%</text><text class="lab" x="120" y="61" text-anchor="end">GRPO only</text><rect class="bar" x="130" y="49" width="403.4" height="17"/><line class="ci" x1="513.4" x2="553.5" y1="57.5" y2="57.5"/><line class="ci" x1="513.4" x2="513.4" y1="53" y2="62"/><line class="ci" x1="553.5" x2="553.5" y1="53" y2="62"/><text class="val" x="559.5" y="61.5">49.8%</text><text class="lab" x="120" y="97" text-anchor="end">SFT</text><rect class="bar" x="130" y="85" width="427.7" height="17"/><line class="ci" x1="537.6" x2="578.3" y1="93.5" y2="93.5"/><line class="ci" x1="537.6" x2="537.6" y1="89" y2="98"/><line class="ci" x1="578.3" x2="578.3" y1="89" y2="98"/><text class="val" x="584.3" y="97.5">52.8%</text><text class="lab" x="120" y="133" text-anchor="end">SFT, then GRPO</text><rect class="bar hi" x="130" y="121" width="442.5" height="17"/><line class="ci" x1="552.4" x2="592.6" y1="129.5" y2="129.5"/><line class="ci" x1="552.4" x2="552.4" y1="125" y2="134"/><line class="ci" x1="592.6" x2="592.6" y1="125" y2="134"/><text class="val" x="598.6" y="133.5">54.6%</text></svg>
+<figcaption>Execution accuracy on BIRD dev (1,534 questions, databases not seen in training), with
+95% bootstrap intervals. One training run per model.</figcaption></figure>
+<p>SFT does most of the work: +16.8 points over the base model. GRPO on top adds +1.8
+points. That is small, but on the same 1,534 questions it fixed 67 answers and broke 39,
+and a paired test says this is unlikely to come from the choice of questions alone (McNemar
+p = 0.008; 95% interval of the gain +0.5 to +3.1 points). It is one training run, so it does not
+show how much GRPO would add again.</p>
+
+<h2 id="examples">Two examples</h2>
+<div class="ex ok">
+<p class="tag">Reward 1: the query returns the right rows</p>
+<p class="q">Please list all the superpowers of 3-D Man.</p>
+<p class="lbl">What the model sees, besides the question (shortened)</p>
+<pre class="prompt">Hint: 3-D Man refers to superhero_name = &#x27;3-D Man&#x27;; superpowers refers to power_name
+
+superhero(id, superhero_name, full_name, gender_id, ...)
+hero_power(hero_id, power_id)
+superpower(id, power_name)</pre>
+<p class="lbl">The SQL it writes</p>
+<pre><code><span class="kw">SELECT</span> T2.power_name
+<span class="kw">FROM</span> superhero <span class="kw">AS</span> T1
+<span class="kw">INNER JOIN</span> hero_power <span class="kw">AS</span> T3 <span class="kw">ON</span> T1.id = T3.hero_id
+<span class="kw">INNER JOIN</span> superpower <span class="kw">AS</span> T2 <span class="kw">ON</span> T3.power_id = T2.id
+<span class="kw">WHERE</span> T1.superhero_name = <span class="str">&#x27;3-D Man&#x27;</span></code></pre>
+<p class="lbl">What the database returns</p>
+<table class="res"><thead><tr><th>power_name</th></tr></thead><tbody><tr><td>Agility</td></tr><tr><td>Super Strength</td></tr><tr><td>Stamina</td></tr><tr><td>Super Speed</td></tr></tbody></table>
+<p>The same rows as the correct query, so the reward is 1. Before GRPO, the SFT model got this one
+wrong: it took <code>power_name</code> from the wrong table, and the query failed with
+<code>no such column: T2.power_name</code>.</p>
+</div>
+
+<div class="ex bad">
+<p class="tag">Reward 0: the query does not run</p>
+<p class="q">Which was the fastest lap for Lewis Hamilton in the 2008 Australian Grand Prix?</p>
+<p class="lbl">The SQL it writes</p>
+<pre><code><span class="kw">SELECT</span> T2.fastestLap
+<span class="kw">FROM</span> races <span class="kw">AS</span> T1
+<span class="kw">INNER JOIN</span> results <span class="kw">AS</span> T2 <span class="kw">ON</span> T1.raceId = T2.raceId
+<span class="kw">INNER JOIN</span> drivers <span class="kw">AS</span> T3 <span class="kw">ON</span> T2.driverId = T3.driverId
+<span class="kw">WHERE</span> T1.name = <span class="str">&#x27;Australian Grand Prix&#x27;</span>
+  <span class="kw">AND</span> T3.forename = <span class="str">&#x27;Lewis&#x27;</span>
+  <span class="kw">AND</span> T3.surname = <span class="str">&#x27;Hamilton&#x27;</span>
+  <span class="kw">AND</span> T2.year = 2008</code></pre>
+<p class="lbl">What the database returns</p>
+<p class="err">Error: <code>no such column: T2.year</code></p>
+<p>The joins are right, but the year is a column of <code>races</code> (T1), not
+<code>results</code> (T2). One wrong letter, so the query does not run and the reward is 0; the
+correct answer is 39. Using the wrong table or column is the most common error left:
+96 of the final model's 123 queries that fail.</p>
+</div>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>One model size (3B) and one training run per model. The +1.8 points are clear for this run;
+a second run would show whether they repeat.</li>
+<li>On a newer, differently written BIRD set (Mini-Dev), every SFT-based model scored below the base
+model. Training taught BIRD's own question style.</li>
+<li>Execution match can count an answer as right when the rows match by luck.</li>
+</ul>
+
+<h2 id="links">Links and credit</h2>
+<ul>
+<li>Code, tests and every command behind these numbers: <a href="https://github.com/smasoudrezvani/trl-text2sql-grpo">github.com/smasoudrezvani/trl-text2sql-grpo</a></li>
+<li>Per-question results of all four models: <a href="https://huggingface.co/datasets/smasoudrezvani/trl-text2sql-grpo-bird-dev-results">Hugging Face dataset</a></li>
+<li>Proposed as an example for Hugging Face TRL: <a href="https://github.com/huggingface/trl/issues/9044">issue #9044</a></li>
+</ul>
+<div class="note">Questions, SQL and databases are from the <a href="https://bird-bench.github.io/">BIRD benchmark</a>
+(CC BY-SA 4.0). Model: Ministral 3 3B Instruct by Mistral AI (Apache-2.0). This page is generated
+from the saved results by <code>scripts/build_site.py</code>.</div>
+</main>
+</div>
+
+<script>
+  (function () {
+    var b = document.getElementById("theme");
+    function label() {
+      var dark = document.documentElement.getAttribute("data-theme") !== "light";
+      b.textContent = dark ? "Light mode" : "Dark mode";
+      b.setAttribute("aria-pressed", dark ? "false" : "true");
+    }
+    b.addEventListener("click", function () {
+      var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("theme", next); } catch (e) {}
+      label();
+    });
+    label();
+  })();
+</script>
+</body>
+</html>
