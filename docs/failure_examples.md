@@ -27,10 +27,25 @@ Each answer falls into one of three groups:
 
 ("other" = no SQL block, not a single `SELECT`, timeout, or gold SQL that cannot be scored.)
 
-**What this shows:** almost all of the gain from training comes from **fewer SQL errors** (390 to
-123). The number of answers that run but are wrong hardly moves (581 to 571). In plain words:
-training taught the model to write SQL that *works* on these databases, much more than SQL that
-*means the right thing*.
+**What this shows, and what it does not.** SQL **errors** fall a lot (390 to 123), while the
+number of answers that run but are wrong hardly moves (581 to 571). But these are totals, and
+questions move both ways. Following each question from the base model to the final model:
+
+| Base model \ Final model | correct | error | runs, wrong | other |
+|---|---|---|---|---|
+| correct (552) | 472 | 13 | 67 | 0 |
+| error (390) | 150 | 60 | 179 | 1 |
+| runs, wrong (581) | **213** | 48 | 320 | 0 |
+| other (11) | 3 | 2 | 5 | 1 |
+
+More newly correct answers come from "runs, wrong" (213) than from "error" (150). At the same time
+179 errors became SQL that runs but is wrong, which is why the "runs, wrong" total stays flat. So
+training fixed both kinds of mistake: SQL that does not run, and SQL that runs but means the
+wrong thing.
+
+```bash
+uv run python scripts/check_robustness.py --a base_dev --b grpo_sft_dev   # the table above
+```
 
 The final model's mistakes in more detail (the "runs, wrong" types are sorted automatically by
 comparing the two results):
@@ -225,8 +240,8 @@ uv run python scripts/show_case.py dev:1170 --run grpo_sft_dev
   keys more clearly in the prompt, or give partial reward for using the right tables.
 - **Dialect and quoting (A2, A3)** are easy to catch automatically: an SQLite syntax check before
   the reward, or a few SQLite-specific examples in SFT data.
-- **Logic errors (B3, A4)** are where GRPO should help most, but with a 3B model and 3.5 hours of
-  training it mostly did not move the "runs, wrong" count.
+- **Logic errors (B3, A4)** are where GRPO should help most. From SFT to the final model, 45
+  "runs, wrong" answers became correct and 34 correct answers became "runs, wrong": a small net
+  gain after only 25 GRPO steps.
 - **Benchmark noise (B4, C1-C4)** means part of the remaining 45% is not reachable by any model.
-  I did not count how large that part is; the examples above are from a random sample of the
-  failures, so it is not rare.
+  I did not count how large that part is.
