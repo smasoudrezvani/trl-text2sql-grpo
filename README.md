@@ -167,10 +167,10 @@ score, though: the base model solved only 4 of the questions whose GRPO answer w
 on the questions that were not cut off GRPO-from-base still scores a little below base (8.4% vs
 9.8%).
 
-**GRPO from SFT.** Same settings, starting from the SFT adapter. No length drift: the training
-log showed answers of about 50-60 tokens up to step 232 with no cut-offs, and 2 of 500 Mini-Dev
-answers were cut off. (The training attempts of this run are not in the files the inspection
-scripts read, so this point rests on the training log.) The best checkpoint on validation was
+**GRPO from SFT.** Same settings, starting from the SFT adapter. No length drift: in the saved
+training attempts (steps 0-220) answers stay at about 180-200 characters and none has more than
+one SQL block, while GRPO from base reached about 1,200 characters and 64% multi-draft answers
+at steps 200-249. On Mini-Dev, 2 of 500 answers were cut off. The best checkpoint on validation was
 the first one saved (step 25, 66.0%, 132 of 200); later checkpoints scored between 61.5% and
 65.5%, and steps 125 and 225 were only one question behind. So the chosen model is SFT plus a
 short GRPO run (25 steps, 100 training questions, 4 attempts each), and its gain on BIRD dev is
@@ -254,8 +254,12 @@ BIRD's gold SQL.
 
 Each evaluation saves one record per question (`results/raw/<run>.jsonl`), and each GRPO run
 saves its sampled attempts. These scripts read those files only; they run on a laptop without a
-GPU. The per-question records are not committed to this repository (they contain BIRD
-questions and gold SQL); the summaries in `results/summary/` are.
+GPU. The BIRD dev records are published as a Hugging Face dataset,
+[smasoudrezvani/trl-text2sql-grpo-bird-dev-results](https://huggingface.co/datasets/smasoudrezvani/trl-text2sql-grpo-bird-dev-results)
+(CC BY-SA 4.0, like BIRD); `uv run python scripts/get_results.py` downloads them into
+`results/raw/`. `show_case.py` also needs BIRD dev's databases. The Mini-Dev and validation
+records and the training attempts are not published; the summaries in `results/summary/` are
+in this repository.
 
 ```bash
 # One question in full: question, gold SQL and its result, each model's SQL and result, score
@@ -270,7 +274,14 @@ uv run python scripts/check_robustness.py --a sft_dev --b grpo_sft_dev
 
 # One GRPO training prompt: every sampled attempt, its result and its reward
 uv run python scripts/show_rollouts.py --run 2026-12-13-grpo-base --step 200 --prompt 2
+uv run python scripts/show_rollouts.py --run 2026-12-14-grpo-sft --step 200 --prompt 0
 ```
+
+The second rollout command shows a training prompt (grpo:1336) where BIRD's gold SQL returns
+the genre's id although the question asks for the genre: the model's answer ("Sports") is right
+but gets the 0.1 reward. Here all four attempts get the same reward, so the advantage is 0 and
+the prompt is only wasted; a wrong gold query teaches the wrong thing only when a group is mixed
+(for example, one attempt that happens to return the id would be pushed up).
 
 Good places to start:
 - GRPO from SFT fixed `dev:855`, `dev:196`, `dev:717`, and broke `dev:877`, `dev:1163`.
