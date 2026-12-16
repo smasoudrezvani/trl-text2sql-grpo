@@ -54,15 +54,27 @@ def open_db(db_id: str, split: str) -> Iterator[Path]:
 
     Args:
         db_id: Database id.
-        split: "test" / "dev" (folders on disk) or a train split (copied out of the zip and
-            deleted afterwards).
+        split: "test" / "dev" (folders on disk) or a train split (``data/dbs/train`` if the
+            database is there, else copied out of the zip and deleted afterwards).
 
     Yields:
         Path of the ``.sqlite`` file.
+
+    Raises:
+        FileNotFoundError: If a train database is neither on disk nor in the zip.
     """
     if split in ("test", "dev"):  # each has its own copies of BIRD's 11 dev databases
         yield db_path(db_id, split)
         return
+    local = db_path(db_id, split)  # data/dbs/train/<db>.sqlite (validation dbs are kept here)
+    if local.is_file():
+        yield local
+        return
+    if not TRAIN_ZIP.is_file():
+        raise FileNotFoundError(
+            f"{db_id}.sqlite is not in data/dbs/train and {TRAIN_ZIP.name} is gone; download it "
+            "from the private Hugging Face data repo (scripts/hf_sync.py) or BIRD's train.zip"
+        )
     with BirdTrainZip(TRAIN_ZIP) as z, z.extracted_db(db_id, WORK) as path:
         yield path
 
